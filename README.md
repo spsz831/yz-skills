@@ -26,7 +26,7 @@ AI杨侦探公众号封面设计 skill，使用随附的卡通角色素材，为
 
 - [yang-cover](./yang-cover/)
 
-### `szxs-gzh`
+### `yang-szxs-gzh`
 
 四知先生公众号日更工作流。
 
@@ -38,10 +38,10 @@ AI杨侦探公众号封面设计 skill，使用随附的卡通角色素材，为
 
 目录：
 
-- [szxs-gzh](./szxs-gzh/)
+- [yang-szxs-gzh](./yang-szxs-gzh/)
 - [szxs-gzh-docs](./szxs-gzh-docs/)
 
-### `zhen-fmt`
+### `yang-zhen-fmt`
 
 固定角色、固定气质的一致性插画生成 skill。
 
@@ -53,9 +53,9 @@ AI杨侦探公众号封面设计 skill，使用随附的卡通角色素材，为
 
 目录：
 
-- [zhen-fmt](./zhen-fmt/)
+- [yang-zhen-fmt](./yang-zhen-fmt/)
 
-### `ai-daily-digest`
+### `yang-ai-daily-digest`
 
 AI 日报 / 公众号稿 / 插图规划 / 定稿发布链路 skill。
 
@@ -69,10 +69,10 @@ AI 日报 / 公众号稿 / 插图规划 / 定稿发布链路 skill。
 
 目录：
 
-- [ai-daily-digest](./ai-daily-digest/)
+- [yang-ai-daily-digest](./yang-ai-daily-digest/)
 - [ai-daily-digest-docs](./ai-daily-digest-docs/)
 
-### `product-research`
+### `yang-product-research`
 
 产品调研与文档写作方法论。围绕"多源交叉、结构化笔记、证据可追溯"三个原则，把 AI 产品调研做成可复用的工程化流程。
 
@@ -94,9 +94,9 @@ AI 日报 / 公众号稿 / 插图规划 / 定稿发布链路 skill。
 
 目录：
 
-- [product-research](./product-research/)
+- [yang-product-research](./yang-product-research/)
 
-### `maintain-bookmark-tables`
+### `yang-maintain-bookmark-tables`
 
 书签汇总表维护 skill。维护 `XX书签汇总.xlsx` 系列表格：补四列（类别/网站类型/功能定位/备注）、类别优先排序、五指标验证、去重清理、跨表一致性检查；另提供 URL 推断 / 浏览器书签导入 / 全库统计 / URL 健康检查 四个只读辅助脚本。
 
@@ -113,9 +113,9 @@ AI 日报 / 公众号稿 / 插图规划 / 定稿发布链路 skill。
 
 目录：
 
-- [maintain-bookmark-tables](./maintain-bookmark-tables/)
+- [yang-maintain-bookmark-tables](./yang-maintain-bookmark-tables/)
 
-### `douban-movie-collector`
+### `yang-douban-movie-collector`
 
 电影收藏录入工具。用户提供电影名 + 网盘链接（支持一次批量多部），通过豆瓣补全导演、类型、国家地区、年份、豆瓣评分、简介等信息，查重后直接写入电影收藏表 xlsx（序号自动顺延、观看状态默认「想看」、收藏日期默认今天）。
 
@@ -127,9 +127,9 @@ AI 日报 / 公众号稿 / 插图规划 / 定稿发布链路 skill。
 
 目录：
 
-- [douban-movie-collector](./douban-movie-collector/)
+- [yang-douban-movie-collector](./yang-douban-movie-collector/)
 
-### `x-spsz`
+### `yang-x-spsz`
 
 X (Twitter) 平台个人深度解读卡片生成 skill。把一段素材（采访 / 新闻 / 演讲 / 时间点对比等）整理成 3:4 比例、4K 超清、留白克制的中文信息图，落款只放 `@spsz0831`。
 
@@ -148,9 +148,9 @@ X (Twitter) 平台个人深度解读卡片生成 skill。把一段素材（采�
 
 目录：
 
-- [x-spsz](./x-spsz/)
+- [yang-x-spsz](./yang-x-spsz/)
 
-### `ai-people-tracker`
+### `yang-ai-people-tracker`
 
 AI 人物追踪表新增人物流水线。用户在 `D:\yangzhen\workskill\` 目录下的追踪表里添加新人物时，按本 skill 的 8 步流程操作：改 `MAIN_ROWS` → 生成 → 公式校验 → 结构验证 → 替换 xlsx。附带字段写作规范（圈层枚举、国别二选一、序号连续、存疑标「待核实」等）与 7 个踩坑备忘录（双 patch / 模板垃圾 / 列错位 / 文件锁 / 编码 / PersonNames 失效 / _data_style 列偏移）。
 
@@ -168,7 +168,23 @@ AI 人物追踪表新增人物流水线。用户在 `D:\yangzhen\workskill\` 目
 
 目录：
 
-- [ai-people-tracker](./ai-people-tracker/)
+- [yang-ai-people-tracker](./yang-ai-people-tracker/)
+
+### `yang-anti-boring`
+
+定位文字中容易让读者失去兴趣的位置，并按平台进行精简修改。
+
+目录：
+
+- [yang-anti-boring](./yang-anti-boring/)
+
+### `yang-fable`
+
+将抽象概念写成寓言故事，并在结尾解释故事与概念的对应关系。
+
+目录：
+
+- [yang-fable](./yang-fable/)
 
 ## 当前仓库结构
 
@@ -178,16 +194,18 @@ yz-skills/
 ├─ LICENSE
 ├─ .gitignore
 ├─ yang-cover/
-├─ szxs-gzh/
+├─ yang-anti-boring/
+├─ yang-fable/
+├─ yang-szxs-gzh/
 ├─ szxs-gzh-docs/
-├─ zhen-fmt/
-├─ ai-daily-digest/
+├─ yang-zhen-fmt/
+├─ yang-ai-daily-digest/
 ├─ ai-daily-digest-docs/
-├─ product-research/
-├─ maintain-bookmark-tables/
-├─ douban-movie-collector/
-├─ x-spsz/
-└─ ai-people-tracker/
+├─ yang-product-research/
+├─ yang-maintain-bookmark-tables/
+├─ yang-douban-movie-collector/
+├─ yang-x-spsz/
+└─ yang-ai-people-tracker/
 ```
 
 ## 目录约定
@@ -224,7 +242,7 @@ https://github.com/<your-name>/yz-skills/tree/main/<skill-name>
 
 ```text
 帮我安装这个 skill：
-https://github.com/<your-name>/yz-skills/tree/main/szxs-gzh
+https://github.com/<your-name>/yz-skills/tree/main/yang-szxs-gzh
 ```
 
 ## 仓库原则

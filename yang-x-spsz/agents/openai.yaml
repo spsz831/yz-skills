@@ -1,4 +1,4 @@
 interface:
-  display_name: "HomeServer 双平台账号助手"
-  short_description: "规划 HomeServer 内容、X 与 Threads 文案和配图"
-  default_prompt: "使用 $yang-x-spsz，围绕 HomeServer 垂类账号判断栏目，分别生成适合未开会员 X 和 Threads 的文案，并给出共用配图方案。"
+  display_name: "X 深度解读卡片"
+  short_description: "制作彩色插画型 X 卡片、推文和生图方案"
+  default_prompt: "使用 $yang-x-spsz，核验日期并把以下热点制作成彩色主题插画型 X 卡片，必要时拆分事件，并输出配套推文。"

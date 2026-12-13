@@ -334,6 +334,13 @@ def main():
     c_name = col("电影名称", "片名")
     c_link = col("网盘链接", "链接")
     c_link2 = col("网盘链接2")
+    if any(m.get("link2") not in (None, "") for m in movies):
+        if not c_link2:
+            if args.no_schema:
+                raise ValueError("表格缺少网盘链接2列；请允许更新表头或先添加该列")
+            c_link2 = ws.max_column + 1
+            cell = ws.cell(row=1, column=c_link2, value="网盘链接2")
+            cell._style = copy.copy(ws.cell(row=1, column=c_link2 - 1)._style)
     c_code = col("提取码")
     c_country = col("国家地区", "国家")
     c_year = col("年份")

@@ -26,7 +26,7 @@ import openpyxl
 if getattr(sys.stdout, 'encoding', '').lower() != 'utf-8':
     sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8')
 try:
-    from config import COLUMN_COUNT, COLUMNS, TABLE_GLOB, DUP_MARK, DUP_PREFIX
+    from config import COLUMN_COUNT, COLUMNS, TABLE_GLOB, DUP_MARK, DUP_PREFIX, DEFAULT_HTML, SYNC_DEFAULT
 except ImportError:
     COLUMN_COUNT = 9
     COLUMNS = {'序号': 0, '名称': 1, 'URL': 2, '类别': 3, '网站类型': 4,
@@ -34,6 +34,8 @@ except ImportError:
     TABLE_GLOB = '*书签汇总.xlsx'
     DUP_MARK = '是'
     DUP_PREFIX = '重复：'
+    DEFAULT_HTML = 'bookmarks_new.html'
+    SYNC_DEFAULT = False
 
 I_NAME = COLUMNS.get('名称', 1)
 I_URL = COLUMNS.get('URL', 2)
@@ -131,6 +133,40 @@ def list_tables(dirpath):
     return sorted(out)
 
 
+def do_sync(dirpath, html_name):
+    """同步 HTML 和索引表条数。失败时只打印警告，不中断主流程。"""
+    import subprocess, glob
+    scripts_dir = os.path.dirname(os.path.abspath(__file__))
+    ok = True
+    # 1. 生成 HTML
+    html_path = os.path.join(dirpath, html_name)
+    rc1 = subprocess.run(
+        [sys.executable, os.path.join(scripts_dir, 'export_bookmarks.py'),
+         '--dir', dirpath, '--out', html_path],
+        capture_output=True, text=True
+    )
+    if rc1.returncode != 0:
+        print(f'⚠️ 同步HTML失败: {rc1.stderr.strip()}')
+        ok = False
+    else:
+        print(f'✅ 已同步 HTML: {html_name}')
+    # 2. 修正索引表条数（找索引表文件）
+    from config import INDEX_MARKERS
+    index_files = glob.glob(os.path.join(dirpath, '*'))
+    index_files = [p for p in index_files if any(m in os.path.basename(p) for m in INDEX_MARKERS)]
+    for ip in index_files:
+        rc2 = subprocess.run(
+            [sys.executable, os.path.join(scripts_dir, 'style_index.py'), ip],
+            capture_output=True, text=True
+        )
+        if rc2.returncode != 0:
+            print(f'⚠️ 同步索引表失败({os.path.basename(ip)}): {rc2.stderr.strip()}')
+            ok = False
+        else:
+            print(f'✅ 已修正索引表条数: {os.path.basename(ip)}')
+    return ok
+
+
 def find_dup_elsewhere(dirpath, url, exclude):
     """全库扫描同 URL。返回 [(表路径, sheet名, 行号, 名称)]，排除 exclude 表本身。"""
     target = norm_url(url)
@@ -219,6 +255,8 @@ def add_cmd(args):
     if bak:
         print(f'  备份: {os.path.basename(bak)}')
     print(f'  → 建议跑 style_table.py 恢复样式，再 verify_table.py 验证')
+    if args.sync:
+        do_sync(os.path.dirname(os.path.abspath(args.table)), DEFAULT_HTML)
     return 0
 
 
@@ -268,6 +306,8 @@ def update_cmd(args):
     if bak:
         print(f'  备份: {os.path.basename(bak)}')
     print(f'  → 建议跑 style_table.py 恢复样式')
+    if args.sync:
+        do_sync(os.path.dirname(os.path.abspath(args.table)), DEFAULT_HTML)
     return 0
 
 
@@ -329,6 +369,8 @@ def delete_cmd(args):
     if bak:
         print(f'  备份: {os.path.basename(bak)}')
     print(f'  → 建议跑 style_table.py 恢复样式，再 verify_table.py 验证')
+    if args.sync:
+        do_sync(os.path.dirname(os.path.abspath(args.table)), DEFAULT_HTML)
     return 0
 
 
@@ -361,7 +403,7 @@ def _selftest():
     rc = add_cmd(_Args(table=path, name='新条目', url='https://new.com', cat='AI应用',
                        type='官网·工具', desc='测试新增', sheet=None, dir=tmpdir,
                        infer=False, force=False, before=None, after=None,
-                       no_backup=True))
+                       no_backup=True, sync=False))
     wb = openpyxl.load_workbook(path)
     ws = wb.active
     rows = load_rows(ws)
@@ -376,7 +418,7 @@ def _selftest():
 
     # update
     rc = update_cmd(_Args(table=path, url='https://new.com', set='类别=工具,备注=改过',
-                          sheet=None, no_backup=True))
+                          sheet=None, no_backup=True, sync=False))
     wb = openpyxl.load_workbook(path)
     ws = wb.active
     rows = load_rows(ws)
@@ -386,7 +428,7 @@ def _selftest():
 
     # delete
     rc = delete_cmd(_Args(table=path, url='https://new.com', dry_run=False, yes=True,
-                          sheet=None, no_backup=True))
+                          sheet=None, no_backup=True, sync=False))
     wb = openpyxl.load_workbook(path)
     ws = wb.active
     rows = load_rows(ws)
@@ -440,6 +482,14 @@ def main(argv):
     p_del.add_argument('--no-backup', action='store_true')
 
     ap.add_argument('--selftest', action='store_true', help='运行内置自检')
+
+    p_add.add_argument('--sync', action='store_true', default=SYNC_DEFAULT,
+                       help='操作完成后自动同步 HTML + 修正索引表条数')
+    p_upd.add_argument('--sync', action='store_true', default=SYNC_DEFAULT,
+                       help='操作完成后自动同步 HTML + 修正索引表条数')
+    p_del.add_argument('--sync', action='store_true', default=SYNC_DEFAULT,
+                       help='操作完成后自动同步 HTML + 修正索引表条数')
+
     args = ap.parse_args(argv)
     if args.selftest:
         return _selftest()

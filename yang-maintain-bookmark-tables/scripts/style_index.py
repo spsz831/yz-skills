@@ -10,7 +10,7 @@
 
 用法: python style_index.py <xlsx> [<xlsx>...]
 """
-import sys, io, openpyxl
+import os, sys, io, openpyxl
 from openpyxl.styles import PatternFill, Font, Alignment, Border, Side
 sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8')
 try:
@@ -60,6 +60,58 @@ def style_sheet(ws):
     ws.freeze_panes = 'A2'
 
 
+def correct_counts(path):
+    """修正索引表：根据各表实际 max_row-1 更新列2条数，并重新计算合计。"""
+    import glob
+    from config import TABLE_GLOB, is_index
+    wb = openpyxl.load_workbook(path)
+    ws = wb.active
+    changed = 0
+    total = 0
+    for r in range(2, ws.max_row + 1):
+        if not any(ws.cell(r, c).value is not None for c in range(1, 5)):
+            continue
+        is_total = str(ws.cell(r, 1).value).strip() == '合计'
+        if is_total:
+            continue
+        fname = str(ws.cell(r, 1).value or '').strip()
+        if not fname or not fname.endswith('.xlsx'):
+            continue
+        full = os.path.join(os.path.dirname(path), fname)
+        if not os.path.exists(full):
+            print(f'  ⚠️  表不存在: {fname}')
+            continue
+        wb2 = openpyxl.load_workbook(full, read_only=True)
+        actual = sum(ws2.max_row - 1 for ws2 in wb2.worksheets)
+        wb2.close()
+        old = ws.cell(r, 2).value
+        if actual != old:
+            ws.cell(r, 2, value=actual)
+            print(f'  {fname}: {old} -> {actual}')
+            changed += 1
+        total += actual
+    # 更新合计行
+    for r in range(2, ws.max_row + 1):
+        if str(ws.cell(r, 1).value).strip() == '合计':
+            old = ws.cell(r, 2).value
+            if total != old:
+                ws.cell(r, 2, value=total)
+                print(f'  合计: {old} -> {total}')
+                changed += 1
+            break
+    else:
+        # 没有合计行，追加
+        last = ws.max_row + 1
+        ws.cell(last, 1, value='合计')
+        ws.cell(last, 2, value=total)
+        print(f'  新增合计行: {total}')
+        changed += 1
+    wb.save(path)
+    wb.close()
+    print(f'  修正完成，共更新 {changed} 处')
+    return changed
+
+
 def main(argv):
     for path in argv:
         wb = openpyxl.load_workbook(path)
@@ -67,6 +119,8 @@ def main(argv):
             style_sheet(ws)
         wb.save(path)
         print(f'已统一格式化索引表: {path}')
+        # 同步修正条数
+        correct_counts(path)
     return 0
 
 

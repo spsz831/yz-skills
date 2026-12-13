@@ -13,8 +13,7 @@ DEFAULT_REMOTE = "https://github.com/spsz831/movie-collection.git"
 
 
 def default_skill_dir():
-    codex_home = Path(os.environ.get("CODEX_HOME", Path.home() / ".codex"))
-    return codex_home / "skills" / "yang-douban-movie-collector"
+    return Path(__file__).resolve().parent.parent
 
 
 def find_existing_repo():

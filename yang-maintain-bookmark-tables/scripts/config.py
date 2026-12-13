@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""yang-maintain-bookmark-tables 集中配置（公开版默认值）。
+"""maintain-bookmark-tables 集中配置（公开版默认值）。
 
 所有脚本从本文件读取硬编码默认值，开箱即用作者的书签表结构。
 其他人适配自己的表：改本文件对应项即可，无需改任何脚本。
@@ -19,6 +19,14 @@ TABLE_GLOB = '*书签汇总.xlsx'
 
 # 索引表标识：文件名包含任一关键字即视为索引表（4 列结构，verify 自动跳过）
 INDEX_MARKERS = ('书签整理最终清单',)
+
+# HTML 书签导出默认文件名（相对目录时相对于 --dir）
+DEFAULT_HTML = 'bookmarks_new.html'
+
+# 同步模式：entry.py 增删改后可自动触发
+#   --sync         增量同步（export_bookmarks --out + style_index 修正条数）
+#   --no-sync      跳过同步（默认）
+SYNC_DEFAULT = False
 
 # 9 列表头：顺序即默认列号 1..N。别人改列数/列名时改这里，
 # 其余列语义映射（COLUMNS）会自动跟随。

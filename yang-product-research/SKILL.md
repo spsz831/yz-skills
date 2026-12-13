@@ -1,10 +1,11 @@
 ---
 name: yang-product-research
 description: 产品调研与文档写作方法论。支持产品调研报告、评测文章、开源项目文档、Skill/MCP 文档、竞品对比分析、行业分析报告、产品简报等 7 类输出。
-version: 1.6.2
-tags: [research, documentation, product, methodology]
-compatibility: Requires web search plus file read/write. Browser automation optional.
 metadata:
+  source_fields:
+    version: 1.6.2
+    tags: [research, documentation, product, methodology]
+    compatibility: Requires web search plus file read/write. Browser automation optional.
   version: "1.3"
   owner: "user"
   category: "research"
@@ -80,7 +81,7 @@ metadata:
 
 **Skill 调用后不主动询问**，按流程一气呵成到出报告：
 - 默认 B 档（同事传阅，800-1000 行）
-- 默认全选 4 类来源（12-15 条，官方源 ≥ 50%）
+- 默认覆盖适用的来源类型，优先可靠的官方和独立来源；数量随问题复杂度和证据质量调整，不为凑数扩充
 - 默认 11 章模板（产品调研报告）——按需增删，复杂产品可扩到 13-15 章，简单工具可缩到 5-7 章
 
 **用户显式指定**（任何一项都覆盖默认）：
@@ -127,7 +128,7 @@ references/product-brief.md        # 产品简报
 | **媒体深度** | 扩展 | `{product} deep dive`、`{product} 深度报道` | The Verge、36氪深度长文 |
 | **学术/标准** | 扩展 | `{product} 论文`、`{product} specification`、`{product} RFC` | 学术论文、技术规范 |
 
-**目标总数**：20-30 条（默认 ≥ 20 条）
+**来源数量**：根据问题复杂度和证据质量调整；20–30 条可作为复杂调研的参考，不是硬性门槛。
 
 **官方源占比**：≥ 50%（规则 4 第 3 条）
 
@@ -135,7 +136,7 @@ references/product-brief.md        # 产品简报
 
 #### 2.2 整理候选来源列表
 
-搜索完成后，整理成结构化列表给用户确认：
+搜索完成后，自主筛选可靠相关的来源并继续研究。仅当用户要求先选源，或来源选择涉及新增费用、账户权限或研究范围变更时，展示候选并等待决定。以下列表可用于必要的沟通：
 
 ```
 找到 N 个候选来源，分 8 类（4 基础 + 4 扩展）：

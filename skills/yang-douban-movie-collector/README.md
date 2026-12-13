@@ -20,7 +20,7 @@
 
 ```powershell
 git clone https://github.com/spsz831/yz-skills.git
-python yz-skills/yang-douban-movie-collector/scripts/setup_movie_collection.py
+python yz-skills/skills/yang-douban-movie-collector/scripts/setup_movie_collection.py
 ```
 
 初始化脚本会自动：

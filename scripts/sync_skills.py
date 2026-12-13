@@ -1,0 +1,148 @@
+#!/usr/bin/env python3
+"""列出、比较和同步个人 Skill；默认只预览，不删除安装目录里的文件。"""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import tempfile
+
+REPO = Path(__file__).resolve().parent.parent
+SOURCE = REPO / "skills"
+TEXT = {".md", ".yaml", ".yml", ".json", ".py", ".ps1", ".cmd", ".ts", ".txt", ".html", ".example", ".gitignore"}
+
+
+def digest(path):
+    data = path.read_bytes()
+    if path.suffix.lower() in TEXT or path.name in {".gitignore", "LICENSE"}:
+        data = data.replace(b"\r\n", b"\n")
+    return hashlib.sha256(data).hexdigest()
+
+
+def skill_files(folder):
+    result = {}
+    for p in sorted(folder.rglob("*")):
+        rel = p.relative_to(folder)
+        if (any(x in {".git", "__pycache__"} for x in rel.parts)
+                or p.name.endswith(".pyc") or p.name == ".env"
+                or (p.name.startswith(".env.") and p.name != ".env.example")):
+            continue
+        if p.is_symlink():
+            raise ValueError(f"不支持符号链接：{p}")
+        if p.is_file():
+            result[rel.as_posix()] = digest(p)
+    return result
+
+
+def atomic_write(path, data):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as f:
+        tmp = Path(f.name)
+        try:
+            f.write(data)
+        except BaseException:
+            tmp.unlink(missing_ok=True)
+            raise
+    try:
+        os.replace(tmp, path)
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
+def load_state(path):
+    if not path.exists():
+        return {}
+    value = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(value, dict):
+        raise ValueError(f"同步记录格式无效：{path}")
+    return value
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("action", choices=["list", "status", "sync"])
+    ap.add_argument("--skill", help="指定一个 Skill，省略时处理全部")
+    ap.add_argument("--target", choices=["agents", "claude", "both"], default="both")
+    ap.add_argument("--apply", action="store_true", help="实际写入；sync 默认只预览")
+    ap.add_argument("--agents-dir", type=Path, default=Path.home() / ".agents" / "skills")
+    ap.add_argument("--claude-dir", type=Path, default=Path.home() / ".claude" / "skills")
+    ap.add_argument("--state-dir", type=Path, default=Path.home() / ".local" / "share" / "yz-skills")
+    args = ap.parse_args()
+    skills = {p.name: p for p in SOURCE.iterdir() if p.is_dir() and (p / "SKILL.md").is_file()}
+    if args.skill and args.skill not in skills:
+        ap.error(f"找不到 Skill：{args.skill}")
+    names = sorted([args.skill] if args.skill else skills)
+    if args.action == "list":
+        print("\n".join(names))
+        return 0
+    if args.apply and args.action != "sync":
+        ap.error("--apply 只能与 sync 一起使用")
+    targets = {"agents": args.agents_dir, "claude": args.claude_dir}
+    targets = {k: v for k, v in targets.items() if args.target in ("both", k)}
+    if len({p.resolve() for p in targets.values()}) != len(targets):
+        raise ValueError("两个客户端的安装目录不能相同")
+    operations = []
+    conflicts = []
+    states = {}
+    for client, target in targets.items():
+        if target.is_symlink():
+            raise ValueError(f"安装根目录不能是符号链接：{target}")
+        state_file = args.state_dir / f"{client}.json"
+        state = load_state(state_file)
+        states[client] = (state_file, state)
+        for name in names:
+            src, dest = skills[name], target / name
+            if dest.is_symlink():
+                raise ValueError(f"安装目录不能是符号链接：{dest}")
+            source_files = skill_files(src)
+            local_files = skill_files(dest) if dest.exists() else {}
+            baseline = state.get(name, {})
+            if not isinstance(baseline, dict):
+                raise ValueError(f"同步记录格式无效：{state_file} / {name}")
+            for rel, expected in source_files.items():
+                local = local_files.get(rel)
+                prior = baseline.get(rel)
+                if local == expected:
+                    kind = "一致"
+                elif local is None:
+                    kind = "新增"
+                elif prior is not None and local == prior:
+                    kind = "更新"
+                else:
+                    kind = "冲突"
+                    conflicts.append(f"{client}/{name}/{rel}")
+                if kind != "一致":
+                    print(f"{kind}: {client}/{name}/{rel}")
+                operations.append((client, name, rel, kind, expected, src / rel, dest / rel))
+            extra = sorted(local_files.keys() - source_files.keys())
+            if extra:
+                print(f"保留本机额外文件: {client}/{name} ({len(extra)} 个)")
+                for rel in extra:
+                    print(f"  {rel}")
+            print(f"检查: {client}/{name} ({len(source_files)} 个仓库文件)")
+    if conflicts:
+        print(f"发现 {len(conflicts)} 个冲突；本次未写入。请先比较并合并本机内容。")
+        return 1
+    if args.action == "sync" and args.apply:
+        for client, name, rel, kind, expected, src, dest in operations:
+            if kind in {"新增", "更新"}:
+                # Recheck immediately before writing to avoid overwriting a concurrent local edit.
+                prior = states[client][1].get(name, {}).get(rel)
+                if dest.exists() and (prior is None or digest(dest) != prior):
+                    raise ValueError(f"写入前文件发生变化：{dest}")
+                atomic_write(dest, src.read_bytes())
+            states[client][1].setdefault(name, {})[rel] = expected
+        for path, state in states.values():
+            atomic_write(path, (json.dumps(state, ensure_ascii=False, indent=2, sort_keys=True) + "\n").encode("utf-8"))
+        print("同步完成；未删除本机额外文件。")
+    elif args.action == "sync":
+        print("预览完成；加 --apply 才会写入并记录同步基线。")
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        raise SystemExit(main())
+    except (OSError, ValueError, json.JSONDecodeError) as exc:
+        print(f"错误：{exc}")
+        raise SystemExit(2)

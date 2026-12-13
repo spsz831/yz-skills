@@ -50,7 +50,7 @@ def main():
         if not args.skip_skill:
             yz_repo = temp_root / "yz-skills"
             clone_or_update(SKILL_REPO, yz_repo)
-            source = yz_repo / "yang-douban-movie-collector"
+            source = yz_repo / "skills" / "yang-douban-movie-collector"
             if not source.exists():
                 raise RuntimeError("yz-skills 中找不到 yang-douban-movie-collector")
             target = skills_dir / "yang-douban-movie-collector"

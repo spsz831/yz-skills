@@ -1,0 +1,66 @@
+import contextlib
+import importlib.util
+import io
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "sync_skills.py"
+spec = importlib.util.spec_from_file_location("sync_skills", SCRIPT)
+sync = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(sync)
+
+
+class SyncTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+        self.source = self.root / "source"
+        self.skill = self.source / "yang-demo"
+        self.skill.mkdir(parents=True)
+        (self.skill / "SKILL.md").write_text("version one", encoding="utf-8")
+        self.agents = self.root / "agents"
+        self.claude = self.root / "claude"
+        self.state = self.root / "state"
+
+    def run_sync(self, *args):
+        argv = ["sync_skills.py", *args, "--agents-dir", str(self.agents),
+                "--claude-dir", str(self.claude), "--state-dir", str(self.state)]
+        with patch.object(sync, "SOURCE", self.source), patch.object(sys, "argv", argv), contextlib.redirect_stdout(io.StringIO()):
+            return sync.main()
+
+    def test_preview_and_incremental_update_preserves_extra(self):
+        self.assertEqual(self.run_sync("sync"), 0)
+        self.assertFalse(self.agents.exists())
+        self.assertEqual(self.run_sync("sync", "--apply"), 0)
+        extra = self.agents / "yang-demo" / "personal.xlsx"
+        extra.write_bytes(b"personal data")
+        (self.skill / "SKILL.md").write_text("version two", encoding="utf-8")
+        self.assertEqual(self.run_sync("sync", "--apply"), 0)
+        self.assertEqual((self.agents / "yang-demo" / "SKILL.md").read_text(), "version two")
+        self.assertEqual(extra.read_bytes(), b"personal data")
+        self.assertEqual((self.claude / "yang-demo" / "SKILL.md").read_text(), "version two")
+
+    def test_conflict_prevents_all_writes(self):
+        self.assertEqual(self.run_sync("sync", "--apply"), 0)
+        local = self.agents / "yang-demo" / "SKILL.md"
+        local.write_text("local edit", encoding="utf-8")
+        (self.skill / "SKILL.md").write_text("upstream edit", encoding="utf-8")
+        self.assertEqual(self.run_sync("sync", "--apply"), 1)
+        self.assertEqual(local.read_text(), "local edit")
+        self.assertEqual((self.claude / "yang-demo" / "SKILL.md").read_text(), "version one")
+
+    def test_untracked_existing_file_is_not_overwritten(self):
+        target = self.agents / "yang-demo"
+        target.mkdir(parents=True)
+        (target / "SKILL.md").write_text("unknown local", encoding="utf-8")
+        self.assertEqual(self.run_sync("sync", "--apply"), 1)
+        self.assertFalse(self.claude.exists())
+        self.assertEqual((target / "SKILL.md").read_text(), "unknown local")
+
+
+if __name__ == "__main__":
+    unittest.main()

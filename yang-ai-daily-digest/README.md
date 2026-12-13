@@ -13,7 +13,7 @@
 ## 目录
 
 ```text
-ai-daily-digest/
+yang-ai-daily-digest/
 ├── SKILL.md                         # Skill 的使用与执行规则
 ├── README.md                        # 本说明
 ├── .env.example                     # 模型配置示例，不含密钥

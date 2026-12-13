@@ -886,6 +886,9 @@ $scriptRoot = Get-ScriptRoot
 $configPath = Join-Path (Split-Path -Parent $scriptRoot) "config\defaults.json"
 $defaults = Read-JsonConfig -Path $configPath
 $localConfigPath = if ($env:ZHEN_FMT_CONFIG) { $env:ZHEN_FMT_CONFIG } else { Join-Path ([Environment]::GetFolderPath('UserProfile')) ".config\yang-skills\yang-zhen-fmt.json" }
+if ($env:ZHEN_FMT_CONFIG -and -not (Test-Path -LiteralPath $localConfigPath -PathType Leaf)) {
+    throw "The ZHEN_FMT_CONFIG file was not found: $localConfigPath"
+}
 $localConfig = if (Test-Path -LiteralPath $localConfigPath -PathType Leaf) { Read-JsonConfig -Path $localConfigPath } else { $null }
 
 $portableOutputRoot = Join-Path (Get-Location).Path "yang-zhen-fmt"

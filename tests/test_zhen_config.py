@@ -45,3 +45,13 @@ class IllustrationConfigTests(unittest.TestCase):
             result = subprocess.run(command, capture_output=True, env=env)
             self.assertNotEqual(result.returncode, 0)
             self.assertIn(b"reference image is required", result.stderr.lower())
+
+    def test_missing_explicit_config_reports_error(self):
+        with tempfile.TemporaryDirectory() as td:
+            config = Path(td) / "missing.json"
+            env = dict(os.environ, ZHEN_FMT_CONFIG=str(config))
+            command = ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(SCRIPT),
+                       "-Request", "quiet rainy street", "-PromptOnly"]
+            result = subprocess.run(command, capture_output=True, env=env)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn(b"ZHEN_FMT_CONFIG", result.stderr)

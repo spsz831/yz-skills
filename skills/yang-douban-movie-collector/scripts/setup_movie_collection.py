@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """跨电脑初始化 yang-douban-movie-collector 和个人收藏表。"""
 import argparse
+import filecmp
 import os
 import shutil
 import subprocess
@@ -55,16 +56,24 @@ def main():
                 raise RuntimeError("yz-skills 中找不到 yang-douban-movie-collector")
             target = skills_dir / "yang-douban-movie-collector"
             target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copytree(source, target, dirs_exist_ok=True)
-            print(f"已安装 skill：{target}")
+            if target.exists():
+                print(f"已保留现有 skill：{target}；如需更新，请使用 yz-skills 的安全同步工具。")
+            else:
+                shutil.copytree(source, target)
+                print(f"已安装 skill：{target}")
 
     if not args.skip_collection:
         clone_or_update(MOVIE_REPO, collection_dir)
         table = collection_dir / TABLE_NAME
         target_table = skills_dir / "yang-douban-movie-collector" / "examples" / TABLE_NAME
         target_table.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(table, target_table)
-        print(f"已同步收藏表：{target_table}")
+        if target_table.exists():
+            if not filecmp.cmp(table, target_table, shallow=False):
+                raise RuntimeError(f"本机收藏表与仓库副本不同，已保留原表，请先人工比较：{target_table}")
+            print(f"已保留相同的本机收藏表：{target_table}")
+        else:
+            shutil.copy2(table, target_table)
+            print(f"已初始化收藏表：{target_table}")
 
     print("初始化完成。以后可运行 skill 目录中的 sync_movie_collection.py 同步收藏表。")
 

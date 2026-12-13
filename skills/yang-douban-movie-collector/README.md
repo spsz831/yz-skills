@@ -2,7 +2,7 @@
 
 个人影视收藏管理 Skill，配套 Excel 收藏表，支持电影、电视剧、迷你剧、综艺和纪录片。
 
-当前版本：`v1.2.0`
+当前版本：`v1.2.2`（本仓库继续维护）
 
 ## 能做什么
 
@@ -10,7 +10,7 @@
 - 核对年份、类型、导演、豆瓣评分和豆瓣 ID
 - 自动区分电影与电视剧工作表
 - 支持集数、季数、观看状态和备注
-- 网盘链接、豆瓣链接自动生成可点击超链接
+- 支持两个网盘链接，并为网盘和豆瓣链接生成可点击超链接
 - 检查重复片名、缺少评分、缺少集数和异常链接
 - 将收藏表同步到个人 GitHub 私有仓库
 
@@ -26,9 +26,11 @@ python yz-skills/skills/yang-douban-movie-collector/scripts/setup_movie_collecti
 初始化脚本会自动：
 
 1. 定位当前电脑的 Codex skills 目录。
-2. 安装最新 `yang-douban-movie-collector`。
+2. 如果尚未安装，安装 `yang-douban-movie-collector`；已有安装会保留，不覆盖本机修改。
 3. 克隆个人影视收藏私有仓库。
-4. 将最新 Excel 表格放入 skill 的 `examples` 目录。
+4. 仅在目标表不存在时复制 Excel；若已有表与仓库版本不同，停止并保留本机表。
+
+已有 Skill 可使用 [yz-skills 同步工具](https://github.com/spsz831/yz-skills/blob/main/docs/installation.md)预览差异并安全更新。初始化不会自动合并收藏表。
 
 如果需要自定义路径：
 

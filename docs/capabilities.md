@@ -8,7 +8,7 @@
 | `yang-ai-people-tracker` | 面向个人追踪表，说明中包含特定项目路径和模板依赖。 |
 | `yang-anti-boring` | 文字分析与编辑指令；依宿主工具执行。 |
 | `yang-cover` | 包含角色参考素材；生成图片需支持参考图的图像工具。 |
-| `yang-douban-movie-collector` | 涉及本地 Excel、网络检索及个人收藏仓库同步；表格属于本机数据。 |
+| `yang-douban-movie-collector` | 涉及本地 Excel、网络检索及个人收藏仓库同步；表格属于本机数据。不同客户端的安装目录可能各有独立副本；写入前应核对正式表，内容不同不能自动合并。 |
 | `yang-fable` | 寓言写作指令；依宿主工具执行。 |
 | `yang-maintain-bookmark-tables` | 包含读写 Excel 和 URL 检查脚本；按具体操作检查 Python 依赖及网络。 |
 | `yang-product-research` | 研究方法论；外部搜索和引用核验取决于可用工具。 |

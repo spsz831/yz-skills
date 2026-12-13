@@ -101,6 +101,46 @@ class SyncTests(unittest.TestCase):
         self.assertIn("+version one", output.getvalue())
         self.assertEqual(local.read_text(), "local change")
 
+    def test_reparse_point_detection(self):
+        class FakeStat:
+            st_mode = 0o040755
+            st_file_attributes = 0x400
+        with patch.object(Path, "lstat", return_value=FakeStat()):
+            self.assertTrue(sync.is_link_or_reparse(self.root))
+
+    def test_linked_destination_is_rejected_before_writing(self):
+        external = self.root / "external"
+        external.mkdir()
+        self.agents.mkdir()
+        link = self.agents / "yang-demo"
+        try:
+            link.symlink_to(external, target_is_directory=True)
+        except (OSError, NotImplementedError):
+            self.skipTest("当前系统不允许创建测试链接")
+        with self.assertRaisesRegex(ValueError, "链接或重解析点"):
+            self.run_sync("sync", "--apply")
+        self.assertEqual(list(external.iterdir()), [])
+        self.assertFalse(self.claude.exists())
+
+    def test_target_inside_source_is_rejected(self):
+        self.agents = self.source / "nested"
+        with self.assertRaisesRegex(ValueError, "源目录"):
+            self.run_sync("sync", "--apply")
+
+    def test_warns_about_divergent_personal_copies_without_modifying_them(self):
+        self.assertEqual(self.run_sync("sync", "--apply"), 0)
+        first = self.agents / "yang-demo" / "private.xlsx"
+        second = self.claude / "yang-demo" / "private.xlsx"
+        first.write_bytes(b"one")
+        second.write_bytes(b"two")
+        output = io.StringIO()
+        argv = ["sync_skills.py", "status", "--agents-dir", str(self.agents), "--claude-dir", str(self.claude), "--state-dir", str(self.state)]
+        with patch.object(sync, "SOURCE", self.source), patch.object(sys, "argv", argv), contextlib.redirect_stdout(output):
+            self.assertEqual(sync.main(), 0)
+        self.assertIn("跨客户端内容不同", output.getvalue())
+        self.assertEqual(first.read_bytes(), b"one")
+        self.assertEqual(second.read_bytes(), b"two")
+
 
 if __name__ == "__main__":
     unittest.main()

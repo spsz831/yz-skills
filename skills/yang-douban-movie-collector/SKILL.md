@@ -15,6 +15,8 @@ description: 影视收藏管理工具。用户提供电影或电视剧名称、�
 
 先确定用户指定的正式收藏表；若用户没有指定，定位当前 Skill 安装目录 `examples/` 中的收藏表，并检查该路径是否存在。若发现多个候选或不确定哪个是正式表，先核对，不自动创建或替换其他文件。
 
+通用 Agent 与 Claude Code 可能各有一份安装目录和独立的收藏表。在默认路径下发现多份表格时，先比较文件哈希：若内容不同，停止并请用户指定正式表，不合并或覆盖；即使当前内容相同，一处写入也不会自动更新另一处。用户明确指定的路径优先。不要将个人收藏表提交到公开 Skill 仓库。
+
 按媒体类型使用两个工作表：
 
 - `电影收藏`：只放电影。
@@ -60,7 +62,7 @@ $setup = '<Codex skills目录>/yang-douban-movie-collector/scripts/setup_movie_c
 & $py $setup
 ```
 
-初始化脚本会自动识别 `CODEX_HOME` 和当前用户目录，下载公开 skill，克隆私有 `movie-collection`，并把最新收藏表放入本机 skill 的 `examples` 目录。已有目录只更新 skill 文件，不删除其他用户文件。需要先登录 GitHub，并确保当前账号有私有仓库访问权限。也可以用 `--skills-dir` 和 `--collection-dir` 指定路径。
+初始化脚本会自动识别 `CODEX_HOME` 和当前用户目录，下载公开 skill、克隆私有 `movie-collection`，并在目标表不存在时初始化收藏表。已有 Skill 不会被覆盖，应通过 yz-skills 的同步工具更新；已有表与仓库副本不同时会停止并保留原表。需要先登录 GitHub，并确保当前账号有私有仓库访问权限。也可以用 `--skills-dir` 和 `--collection-dir` 指定路径。
 
 数据审计：
 

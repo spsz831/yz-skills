@@ -6,11 +6,31 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import stat
 import tempfile
 
 REPO = Path(__file__).resolve().parent.parent
 SOURCE = REPO / "skills"
 TEXT = {".md", ".yaml", ".yml", ".json", ".py", ".ps1", ".cmd", ".ts", ".txt", ".html", ".example", ".gitignore"}
+
+
+def is_link_or_reparse(path):
+    """拒绝符号链接和 Windows 重解析点，包括目录联接点。"""
+    try:
+        info = path.lstat()
+    except FileNotFoundError:
+        return False
+    return stat.S_ISLNK(info.st_mode) or bool(getattr(info, "st_file_attributes", 0) & 0x400)
+
+
+def reject_linked_path(root, path):
+    """检查安装根和其下路径，避免遍历现有链接。"""
+    if is_link_or_reparse(root):
+        raise ValueError(f"不支持链接或重解析点：{root}")
+    for part in path.relative_to(root).parts:
+        root = root / part
+        if is_link_or_reparse(root):
+            raise ValueError(f"不支持链接或重解析点：{root}")
 
 
 def digest(path):
@@ -28,8 +48,8 @@ def skill_files(folder):
                 or p.name.endswith(".pyc") or p.name == ".env"
                 or (p.name.startswith(".env.") and p.name != ".env.example")):
             continue
-        if p.is_symlink():
-            raise ValueError(f"不支持符号链接：{p}")
+        if is_link_or_reparse(p):
+            raise ValueError(f"不支持链接或重解析点：{p}")
         if p.is_file():
             result[rel.as_posix()] = digest(p)
     return result
@@ -88,7 +108,14 @@ def main():
     ap.add_argument("--claude-dir", type=Path, default=Path.home() / ".claude" / "skills")
     ap.add_argument("--state-dir", type=Path, default=Path.home() / ".local" / "share" / "yz-skills")
     args = ap.parse_args()
-    skills = {p.name: p for p in SOURCE.iterdir() if p.is_dir() and (p / "SKILL.md").is_file()}
+    if is_link_or_reparse(SOURCE):
+        raise ValueError(f"Skill 源目录不能是链接或重解析点：{SOURCE}")
+    skills = {}
+    for p in SOURCE.iterdir():
+        if is_link_or_reparse(p):
+            raise ValueError(f"Skill 源目录不能包含链接或重解析点：{p}")
+        if p.is_dir() and (p / "SKILL.md").is_file():
+            skills[p.name] = p
     if args.skill and args.skill not in skills:
         ap.error(f"找不到 Skill：{args.skill}")
     names = sorted([args.skill] if args.skill else skills)
@@ -104,17 +131,19 @@ def main():
     operations = []
     conflicts = []
     states = {}
+    extras_by_path = {}
     totals = {"一致": 0, "新增": 0, "更新": 0, "冲突": 0, "本机额外": 0, "仓库已移除": 0}
     for client, target in targets.items():
-        if target.is_symlink():
-            raise ValueError(f"安装根目录不能是符号链接：{target}")
+        if is_link_or_reparse(target):
+            raise ValueError(f"安装根目录不能是链接或重解析点：{target}")
+        if target.resolve() == SOURCE.resolve() or target.resolve().is_relative_to(SOURCE.resolve()):
+            raise ValueError(f"安装目录不能位于仓库 Skill 源目录：{target}")
         state_file = args.state_dir / f"{client}.json"
         state = load_state(state_file)
         states[client] = (state_file, state)
         for name in names:
             src, dest = skills[name], target / name
-            if dest.is_symlink():
-                raise ValueError(f"安装目录不能是符号链接：{dest}")
+            reject_linked_path(target, dest)
             source_files = skill_files(src)
             local_files = skill_files(dest) if dest.exists() else {}
             baseline = state.get(name, {})
@@ -145,7 +174,12 @@ def main():
                     reason = "仓库已移除" if rel in baseline else "本机额外"
                     totals[reason] += 1
                     print(f"  {reason}: {rel}")
+                    extras_by_path.setdefault((name, rel), {})[client] = local_files[rel]
             print(f"检查: {client}/{name} ({len(source_files)} 个仓库文件)")
+    for (name, rel), copies in sorted(extras_by_path.items()):
+        if len(copies) > 1:
+            status = "相同" if len(set(copies.values())) == 1 else "不同"
+            print(f"本机额外文件跨客户端内容{status}: {name}/{rel}；这些副本不会自动同步。")
     print("汇总: " + "，".join(f"{key} {value}" for key, value in totals.items()))
     if conflicts:
         print(f"发现 {len(conflicts)} 个冲突；本次未写入。请先比较并合并本机内容。")
@@ -154,6 +188,7 @@ def main():
         for client, name, rel, kind, expected, src, dest in operations:
             if kind in {"新增", "更新"}:
                 # Recheck immediately before writing to avoid overwriting a concurrent local edit.
+                reject_linked_path(targets[client], dest)
                 prior = states[client][1].get(name, {}).get(rel)
                 if dest.exists() and (prior is None or digest(dest) != prior):
                     raise ValueError(f"写入前文件发生变化：{dest}")

@@ -116,7 +116,7 @@
 - `sources.third_party`: 第三方来源数
 - `sources.social_media`: 社交媒体来源数
 - `sources.average_score`: 平均来源评分
-- `sources.core_sources`: 核心来源数（评分 ≥ 7）
+- `sources.core_sources`: 直接支持核心结论的来源数
 
 ### 调研过程
 - `research_process.plan_created`: 是否创建研究计划

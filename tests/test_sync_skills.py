@@ -89,6 +89,18 @@ class SyncTests(unittest.TestCase):
         self.assertEqual(self.run_sync("sync", "--apply"), 0)
         self.assertEqual((self.agents / "yang-demo" / "old.txt").read_text(), "old")
 
+    def test_diff_reports_text_without_writing(self):
+        self.assertEqual(self.run_sync("sync", "--apply"), 0)
+        local = self.agents / "yang-demo" / "SKILL.md"
+        local.write_text("local change", encoding="utf-8")
+        output = io.StringIO()
+        argv = ["sync_skills.py", "status", "--target", "agents", "--diff", "--agents-dir", str(self.agents), "--state-dir", str(self.state)]
+        with patch.object(sync, "SOURCE", self.source), patch.object(sys, "argv", argv), contextlib.redirect_stdout(output):
+            self.assertEqual(sync.main(), 1)
+        self.assertIn("-local change", output.getvalue())
+        self.assertIn("+version one", output.getvalue())
+        self.assertEqual(local.read_text(), "local change")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,11 +1,11 @@
 {
   "version": 1,
-  "outputRoot": "E:\\WorkCodex\\zhen-fmt",
+  "outputRoot": "",
   "defaultModel": "gemini-3-pro-image-preview",
   "defaultVariants": 3,
   "renderByDefault": true,
   "saveDebugArtifacts": false,
-  "defaultReferenceImage": "E:\\图片视频\\电脑壁纸\\人物参考图.jpg",
+  "defaultReferenceImage": "",
   "outputWidth": 2560,
   "outputHeight": 1440,
   "outputFormat": "jpg",

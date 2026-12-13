@@ -63,9 +63,11 @@ def main():
             target = (skill / unquote(link)).resolve()
             if not target.is_relative_to(skill.resolve()) or not target.exists():
                 errors.append(f"{skill.name}: 无效相对链接 {link}")
-        for ref in set(re.findall(r"`((?:references|standards|scripts|config|assets)/[\w.\-/]+\.(?:md|py|ps1|json|ts|txt))`", content)):
-            if not (skill / ref).is_file():
-                errors.append(f"{skill.name}: 引用了不存在的文件 {ref}")
+        for document in skill.rglob("*.md"):
+            text = document.read_text(encoding="utf-8-sig")
+            for ref in set(re.findall(r"`((?:references|standards|scripts|config|assets)/[\w.\-/]+\.(?:md|py|ps1|json|ts|txt))`", text)):
+                if not (skill / ref).is_file():
+                    errors.append(f"{skill.name}/{document.relative_to(skill)}: 引用了不存在的文件 {ref}")
     readme = ROOT.parent / "README.md"
     if readme.exists():
         listed = set(re.findall(r"\]\(skills/(yang-[a-z0-9-]+)/\)", readme.read_text(encoding="utf-8")))

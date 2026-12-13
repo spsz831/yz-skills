@@ -17,7 +17,7 @@ Its core purpose is:
 - generate new scenes, outfits, poses, moods, and atmospheres from natural-language requests
 
 The house style name for this skill is `个人日系氛围插画风`.
-The configured default reference image is a personal-machine path. Verify that it exists, or use `-ReferenceImage` to specify a valid image before generating.
+The reference image is configured locally, or supplied through `-ReferenceImage`. Verify it exists before generating.
 
 ## Goal
 
@@ -78,6 +78,7 @@ Optional overrides:
 
 - `ZHEN_FMT_GEMINI_MODEL`
 - `ZHEN_FMT_OUTPUT_ROOT`
+- `ZHEN_FMT_CONFIG` (optional path to the personal JSON configuration)
 - `-ReferenceImage`
 - `-Seed`
 - `-Variants`
@@ -86,7 +87,7 @@ Optional overrides:
 
 ## Output Specification
 
-The configured output root is a personal Windows path. Verify it is appropriate or override it before writing files.
+The portable default output root is `yang-zhen-fmt` under the current directory. Personal settings live outside the Skill at `~/.config/yang-skills/yang-zhen-fmt.json`; use `outputRoot` and `defaultReferenceImage` keys. Explicit arguments and `ZHEN_FMT_OUTPUT_ROOT` override the personal output setting. Do not put API keys in the settings file.
 
 Per run, save:
 

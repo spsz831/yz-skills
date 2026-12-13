@@ -1,4 +1,4 @@
-param(
+﻿param(
     [Parameter(Mandatory = $false)]
     [string]$Request,
 
@@ -885,10 +885,17 @@ function Invoke-GeminiImage {
 $scriptRoot = Get-ScriptRoot
 $configPath = Join-Path (Split-Path -Parent $scriptRoot) "config\defaults.json"
 $defaults = Read-JsonConfig -Path $configPath
+$localConfigPath = if ($env:ZHEN_FMT_CONFIG) { $env:ZHEN_FMT_CONFIG } else { Join-Path ([Environment]::GetFolderPath('UserProfile')) ".config\yang-skills\yang-zhen-fmt.json" }
+$localConfig = if (Test-Path -LiteralPath $localConfigPath -PathType Leaf) { Read-JsonConfig -Path $localConfigPath } else { $null }
 
-$resolvedOutputRoot = if (-not [string]::IsNullOrWhiteSpace($OutputRoot)) { $OutputRoot } else { [string](Get-ConfigValue -Config $defaults -Name "outputRoot" -Fallback "E:\WorkCodex\zhen-fmt") }
+$portableOutputRoot = Join-Path (Get-Location).Path "yang-zhen-fmt"
+$defaultOutputRoot = Get-ConfigValue -Config $defaults -Name "outputRoot" -Fallback $portableOutputRoot
+$localOutputRoot = Get-ConfigValue -Config $localConfig -Name "outputRoot" -Fallback $defaultOutputRoot
+$resolvedOutputRoot = if (-not [string]::IsNullOrWhiteSpace($OutputRoot)) { $OutputRoot } else { [string]$localOutputRoot }
 $resolvedModel = if (-not [string]::IsNullOrWhiteSpace($Model)) { $Model } else { [string](Get-ConfigValue -Config $defaults -Name "defaultModel" -Fallback "gemini-3-pro-image-preview") }
-$resolvedReferenceImage = if (-not [string]::IsNullOrWhiteSpace($ReferenceImage)) { $ReferenceImage } else { [string](Get-ConfigValue -Config $defaults -Name "defaultReferenceImage" -Fallback "") }
+$defaultReferenceImage = Get-ConfigValue -Config $defaults -Name "defaultReferenceImage" -Fallback ""
+$localReferenceImage = Get-ConfigValue -Config $localConfig -Name "defaultReferenceImage" -Fallback $defaultReferenceImage
+$resolvedReferenceImage = if (-not [string]::IsNullOrWhiteSpace($ReferenceImage)) { $ReferenceImage } else { [string]$localReferenceImage }
 $resolvedSeed = if (-not [string]::IsNullOrWhiteSpace($Seed)) { $Seed } else { "" }
 $resolvedVariants = if ($Variants -gt 0) { $Variants } else { [int](Get-ConfigValue -Config $defaults -Name "defaultVariants" -Fallback 1) }
 $outputWidth = [int](Get-ConfigValue -Config $defaults -Name "outputWidth" -Fallback 2048)
@@ -976,6 +983,9 @@ for ($i = 1; $i -le $resolvedVariants; $i++) {
     }
 
     if (-not $PromptOnly) {
+        if ($null -eq $referenceImagePart) {
+            throw "A reference image is required for rendering. Supply -ReferenceImage or configure defaultReferenceImage."
+        }
         if ([string]::IsNullOrWhiteSpace($apiKey)) {
             throw "Missing GEMINI_API_KEY or GOOGLE_API_KEY. Run with -PromptOnly or set an API key."
         }

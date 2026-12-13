@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """列出、比较和同步个人 Skill；默认只预览，不删除安装目录里的文件。"""
 import argparse
+import difflib
 import hashlib
 import json
 import os
@@ -58,12 +59,31 @@ def load_state(path):
     return value
 
 
+def show_diff(src_path, dest_path, client, name, rel):
+    def summary():
+        print(f"  二进制文件或文件过大：本机 {dest_path.stat().st_size} 字节，仓库 {src_path.stat().st_size} 字节；请使用本地工具比较。")
+    if (src_path.suffix.lower() not in TEXT and src_path.name not in {".gitignore", "LICENSE"}) or max(src_path.stat().st_size, dest_path.stat().st_size) > 1_000_000:
+        return summary()
+    try:
+        before = dest_path.read_bytes().decode("utf-8-sig").splitlines()
+        after = src_path.read_bytes().decode("utf-8-sig").splitlines()
+    except UnicodeDecodeError:
+        return summary()
+    lines = difflib.unified_diff(before, after, fromfile=f"本机/{client}/{name}/{rel}", tofile=f"仓库/{name}/{rel}", lineterm="")
+    for index, line in enumerate(lines):
+        if index == 200:
+            print("...差异超过 200 行，已截断；请使用本地比较工具查看完整内容。")
+            break
+        print(line)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("action", choices=["list", "status", "sync"])
     ap.add_argument("--skill", help="指定一个 Skill，省略时处理全部")
     ap.add_argument("--target", choices=["agents", "claude", "both"], default="both")
     ap.add_argument("--apply", action="store_true", help="实际写入；sync 默认只预览")
+    ap.add_argument("--diff", action="store_true", help="显示冲突文本的差异（可能包含文件内容）")
     ap.add_argument("--agents-dir", type=Path, default=Path.home() / ".agents" / "skills")
     ap.add_argument("--claude-dir", type=Path, default=Path.home() / ".claude" / "skills")
     ap.add_argument("--state-dir", type=Path, default=Path.home() / ".local" / "share" / "yz-skills")
@@ -114,6 +134,8 @@ def main():
                     conflicts.append(f"{client}/{name}/{rel}")
                 if kind != "一致":
                     print(f"{kind}: {client}/{name}/{rel}")
+                if kind == "冲突" and args.diff:
+                    show_diff(src / rel, dest / rel, client, name, rel)
                 totals[kind] += 1
                 operations.append((client, name, rel, kind, expected, src / rel, dest / rel))
             extra = sorted(local_files.keys() - source_files.keys())

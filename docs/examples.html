@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>使用示例 · Yang Skills</title>
+  <link rel="stylesheet" href="site.css">
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar"><a class="brand" href="index.html"><span class="brand-mark">Y<span>.</span></span><span>YANG SKILLS<small>PERSONAL TOOLKIT</small></span></a><nav aria-label="主导航"><a href="index.html#collection">浏览 Skills</a><a href="https://github.com/spsz831/yz-skills">GitHub ↗</a></nav></header>
+    <main class="examples-page">
+      <div class="eyebrow">IN PRACTICE / 使用示例</div>
+      <h1>从一个问题开始。</h1>
+      <p class="intro">三个小例子，展示 Skill 如何把具体需求变成可检查的结果。</p>
+      <article class="example-case"><div class="case-label">01 / 研究与信息</div><h2>为 Python 项目准备隔离环境</h2><p><strong>输入</strong>：使用 yang-product-research，简要解释 Python 虚拟环境解决什么问题，并提供官方来源。</p><p><strong>示例输出</strong>：Python 的 <code>venv</code> 为项目建立独立的包安装环境，默认与基础环境中的包隔离；它依赖现有的 Python 安装，适合按项目重新创建。虚拟环境本身不建议提交到 Git，也不应视为可以直接搬运的成品。</p><p><strong>来源</strong>：<a href="https://docs.python.org/3/library/venv.html">Python 官方 venv 文档 ↗</a> · <a href="https://packaging.python.org/en/latest/tutorials/installing-packages/">Python Packaging User Guide ↗</a></p><p class="case-note">这是简短调研示例，依据文档整理；不是对所有 Python 环境的实测。</p></article>
+      <article class="example-case"><div class="case-label">02 / 写作与内容</div><h2>用寓言解释机会成本</h2><p><strong>输入</strong>：使用 yang-fable，用一个小故事解释机会成本。</p><p><strong>示例输出</strong>：果园里只有一块空地。园丁种下苹果树，秋天收获了苹果，却不能同时在同一块土地种梨。苹果树的代价，除了种子和劳力，还有他放弃的那一季梨。</p><p><strong>映射</strong>：有限土地对应有限资源；种苹果对应选择；放弃的梨对应未选择方案中最有价值的机会。</p><p class="case-note">这是示意性文字，不是固定模板；具体输出会随问题变化。</p></article>
+      <article class="example-case"><div class="case-label">03 / 数据与效率</div><h2>为收藏表补上第二个链接</h2><p><strong>输入</strong>：在临时测试工作簿中加入一部虚构影片，填写两个示例链接，然后更新第二个链接。</p><p><strong>验证结果</strong>：旧表缺少第二链接列时，脚本新增该列；更新后仍为一条记录，两个超链接分别指向预期地址。</p><p><strong>范围</strong>：使用合成数据和临时 Excel 文件验证；不会访问或更改个人收藏表。<a href="https://github.com/spsz831/yz-skills/blob/main/tests/test_movie_workflow.py">查看测试 ↗</a></p></article>
+      <a class="primary examples-back" href="index.html#collection">返回技能目录 <span>↗</span></a>
+    </main>
+    <footer><span class="footer-brand">YANG SKILLS<span>.</span></span><span>BUILT FROM REAL WORK, FOR WHAT'S NEXT.</span><a href="https://github.com/spsz831/yz-skills">查看 GitHub ↗</a></footer>
+  </div>
+</body>
+</html>

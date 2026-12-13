@@ -67,7 +67,7 @@ python audit_movie_collection.py `
 python sync_movie_collection.py
 ```
 
-脚本会自动定位收藏表和私有仓库。若本地仓库存在未提交修改，会停止同步，避免覆盖本地内容。也可以手动指定路径：
+脚本会自动定位收藏表和私有仓库，并检查仓库是否干净、是否在 main 分支，以及 origin 的拉取和推送目标是否符合预期。多个客户端的表不一致，或远端表刚更新且与本机表不一致时会停止；先比较后明确指定正式表。仓库与本机的表不同且不存在匹配的同步基线时也会停止，只有检查过两份表、确认用本机表替换仓库表后才加 `--allow-replace`。同步基线保存在私人仓库的 Git 元数据中，不进入提交。也可以手动指定路径：
 
 ```powershell
 python sync_movie_collection.py `

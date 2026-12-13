@@ -1,0 +1,79 @@
+[
+  {
+    "name": "yang-ai-daily-digest",
+    "description": "Run, configure, or troubleshoot the bundled AI news digest engine. It collects from the included RSS catalog, scores and summarizes recent items, and writes a Markdown report with source-health data. Use for AI daily or weekly digest generation, not for long-form article publishing.",
+    "category": "研究与信息",
+    "example": "生成最近 48 小时的 AI 日报。",
+    "requirement": "联网 / 模型"
+  },
+  {
+    "name": "yang-ai-people-tracker",
+    "description": "维护 AI 人物追踪表并添加人物。用于用户要求给追踪表加人、扩充名单或核对人物数据的场景。",
+    "category": "个人工作流",
+    "example": "给 AI 人物追踪表添加一位人物。",
+    "requirement": "需现有项目"
+  },
+  {
+    "name": "yang-anti-boring",
+    "description": "文案反无聊编辑器。用于修改帖子、长文、朋友圈、邮件和社交媒体内容：先定位读者第一次失去阅读欲的位置，再找重复、啰嗦、说教、抽象、AI味和节奏变慢的问题，最后只做克制的最小修改。",
+    "category": "写作与内容",
+    "example": "找出这段文字容易让人划走的位置。",
+    "requirement": "写作"
+  },
+  {
+    "name": "yang-cover",
+    "description": "为 AI杨侦探公众号文章设计或生成使用本人卡通角色的封面；适用于独立封面、样张、改版，以及公众号内容流水线中的封面制作。",
+    "category": "视觉与设计",
+    "example": "根据这篇文章制作公众号封面。",
+    "requirement": "图像工具"
+  },
+  {
+    "name": "yang-douban-movie-collector",
+    "description": "影视收藏管理工具。用户提供电影或电视剧名称、网盘链接和提取码时使用；负责核对豆瓣条目、补全年份/导演/类型/国家地区/评分/豆瓣ID/简介，识别同名版本，追加或更新 xlsx 收藏表，支持电影、电视剧、迷你剧、批量收藏、链接修正和评分更新。",
+    "category": "数据与效率",
+    "example": "把这部电影添加到我的收藏表。",
+    "requirement": "本地表格 / 联网"
+  },
+  {
+    "name": "yang-fable",
+    "description": "把一个研究生级抽象概念写成寓言故事，让读者到结尾才意识到讲的是什么。触发：用户说\"用一个故事/寓言解释 X\"、\"把 X 讲成寓言\"、\"fable\"、\"用故事讲透 X\"。产出：寓言正文 + 结尾逐条映射。",
+    "category": "写作与内容",
+    "example": "用一则寓言解释这个抽象概念。",
+    "requirement": "写作"
+  },
+  {
+    "name": "yang-maintain-bookmark-tables",
+    "description": "Maintain \"XX书签汇总.xlsx\" bookmark summary tables (9-column format：序号/名称/URL/类别/网站类型/功能定位/是否重复/备注/添加日期). Use when adding new bookmarks (entry.py add, capture.py one-shot capture), enriching the four content columns (ai_enrich.py LLM-assisted), sorting by category with CAT_ORDER, verifying tables pass the seven validation metrics (空值/笼统类型/旧式引用/断档/悬空/跨sheet/残行 must all be 0), cleaning duplicate rows and residual rows, moving bookmarks between tables or sheets (move_entry.py), checking cross-table consistency, or styling tables uniformly. Also supports URL auto-inference (infer_from_url.py), browser bookmark import/export (import_html.py / export_bookmarks.py / reconcile.py two-way sync), library-wide stats (report_summary.py), URL health checks (check_urls.py, health_check_auto.py scheduled), a searchable portal page (build_portal.py), and AI audit reports (ai_audit.py).",
+    "category": "数据与效率",
+    "example": "检查并整理我的书签汇总表。",
+    "requirement": "本地表格"
+  },
+  {
+    "name": "yang-product-research",
+    "description": "产品调研与文档写作方法论。支持产品调研报告、评测文章、开源项目文档、Skill/MCP 文档、竞品对比分析、行业分析报告、产品简报等 7 类输出。",
+    "category": "研究与信息",
+    "example": "研究这个产品，并给出有来源的报告。",
+    "requirement": "搜索"
+  },
+  {
+    "name": "yang-szxs-gzh",
+    "description": "Use only for the fixed 四知先生日更流水线: generating the daily horoscope markdown article, applying manual corrections to zodiac order/layout/movie fields, saving the final markdown, or converting the corrected article into a 四知和一宜播客逐字稿. Do not use for generic 公众号写作, 微信文章, 技术博客, 企业官号内容, or any non-四知先生公众号 task; those should route to wechat-article-writer.",
+    "category": "个人工作流",
+    "example": "生成四知先生的每日内容初稿。",
+    "requirement": "个人流程 / 联网"
+  },
+  {
+    "name": "yang-x-spsz",
+    "description": "将中文新闻、数据、人物观点、时间线或对比材料整理为适合 X（Twitter）发布的彩色主题插画卡片、配套推文和生图方案。默认以丰富的场景插图为视觉主体，搭配少量高可读文字。用户说“用 yang-x-spsz”“做张推特图”“做 X 图文”“深度解读卡片”“spsz 图”，或要求制作 3:4 中文插画信息图时使用。也支持用户明确要求的 HomeServer 垂类运营、系列计划和 X / Threads 双平台内容。",
+    "category": "写作与内容",
+    "example": "把这段素材整理成 X 推文和配图方案。",
+    "requirement": "写作 / 视觉"
+  },
+  {
+    "name": "yang-zhen-fmt",
+    "description": "Use when the user wants a single-subject anime illustration generated from a fixed personal reference character image, especially for Chinese natural-language requests that should preserve the same heroine identity while changing scene, mood, outfit, or camera feeling.",
+    "category": "视觉与设计",
+    "example": "基于参考人物生成一张新场景插画。",
+    "requirement": "参考图 / 模型"
+  }
+]

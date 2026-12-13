@@ -17,7 +17,7 @@ Its core purpose is:
 - generate new scenes, outfits, poses, moods, and atmospheres from natural-language requests
 
 The house style name for this skill is `个人日系氛围插画风`.
-The default character reference image is [人物参考图.jpg](E:\图片视频\电脑壁纸\人物参考图.jpg).
+The configured default reference image is a personal-machine path. Verify that it exists, or use `-ReferenceImage` to specify a valid image before generating.
 
 ## Goal
 
@@ -51,7 +51,7 @@ Do not use this skill for:
 Keep these rules fixed unless the user overrides them:
 
 - house style: `个人日系氛围插画风`
-- default character reference: [人物参考图.jpg](E:\图片视频\电脑壁纸\人物参考图.jpg)
+- default character reference: use the configured image when it exists, or an explicit `-ReferenceImage`
 - `16:9` image generation
 - anime illustration, not photography, not 3D
 - exactly one heroine only
@@ -66,7 +66,7 @@ Keep these rules fixed unless the user overrides them:
 3. Use the local script at `scripts/generate-image.ps1`.
 4. Treat the reference image as the identity anchor.
 5. Build the prompt from explicit modules: identity profile, user request, subject/composition, scene fallback, mood/lighting, render quality, and anti-text constraints.
-6. Save outputs under `E:\WorkCodex\zhen-fmt\outputs\yyyy-MM-dd\HH`.
+6. Save outputs in the configured output root under `outputs/yyyy-MM-dd/HH`; use `-OutputRoot` or `ZHEN_FMT_OUTPUT_ROOT` to override it.
 
 ## Required Inputs
 
@@ -86,9 +86,7 @@ Optional overrides:
 
 ## Output Specification
 
-Default output root:
-
-- `E:\WorkCodex\zhen-fmt`
+The configured output root is a personal Windows path. Verify it is appropriate or override it before writing files.
 
 Per run, save:
 

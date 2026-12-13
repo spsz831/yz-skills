@@ -13,11 +13,7 @@ description: 影视收藏管理工具。用户提供电影或电视剧名称、�
 
 ## 目标表格
 
-正式收藏表只有一个，固定使用：
-
-`C:/Users/zhen/.codex/skills/yang-douban-movie-collector/examples/2026-09-04_电影资源收藏表.xlsx`
-
-这是唯一权威模板和长期数据文件。用户没有明确指定其他文件时，所有新增、更新、补全和排版操作都必须写入这个文件；不得新建收藏表、复制成 `_new.xlsx`、使用工作区中其他相似文件或另存为临时版本。文件不存在或无法写入时停止并提示用户，不要自行创建替代文件。只有用户明确指定了另一份 xlsx，才允许使用用户指定的文件。
+先确定用户指定的正式收藏表；若用户没有指定，定位当前 Skill 安装目录 `examples/` 中的收藏表，并检查该路径是否存在。若发现多个候选或不确定哪个是正式表，先核对，不自动创建或替换其他文件。
 
 按媒体类型使用两个工作表：
 
@@ -54,6 +50,8 @@ description: 影视收藏管理工具。用户提供电影或电视剧名称、�
 
 ### 0. 常用维护命令
 
+执行命令前，将 `$skillRoot` 设置为当前 Skill 安装目录的绝对路径，`$xlsx` 设置为已确认的正式收藏表路径。
+
 换电脑首次初始化：
 
 ```powershell
@@ -67,9 +65,9 @@ $setup = '<Codex skills目录>/yang-douban-movie-collector/scripts/setup_movie_c
 数据审计：
 
 ```powershell
-$py = 'C:/Users/zhen/.workbuddy/binaries/python/envs/default/Scripts/python.exe'
-$audit = 'C:/Users/zhen/.codex/skills/yang-douban-movie-collector/scripts/audit_movie_collection.py'
-& $py $audit --xlsx 'C:/Users/zhen/.codex/skills/yang-douban-movie-collector/examples/2026-09-04_电影资源收藏表.xlsx' --check-links
+$py = 'python'
+$audit = (Join-Path $skillRoot 'scripts/audit_movie_collection.py')
+& $py $audit --xlsx $xlsx --check-links
 ```
 
 审计会报告重复片名、缺少评分、缺少网盘/豆瓣链接、缺少集数/季数、格式错误链接和无法访问的链接。`--check-links` 会实际访问链接，网络波动时以报告为准，不要据此自动删除条目。
@@ -77,8 +75,8 @@ $audit = 'C:/Users/zhen/.codex/skills/yang-douban-movie-collector/scripts/audit_
 同步到个人观影私有仓库：
 
 ```powershell
-$py = 'C:/Users/zhen/.workbuddy/binaries/python/envs/default/Scripts/python.exe'
-$sync = 'C:/Users/zhen/.codex/skills/yang-douban-movie-collector/scripts/sync_movie_collection.py'
+$py = 'python'
+$sync = (Join-Path $skillRoot 'scripts/sync_movie_collection.py')
 & $py $sync
 ```
 
@@ -123,8 +121,8 @@ $sync = 'C:/Users/zhen/.codex/skills/yang-douban-movie-collector/scripts/sync_mo
 使用脚本：
 
 ```powershell
-$py = 'C:/Users/zhen/.workbuddy/binaries/python/envs/default/Scripts/python.exe'
-$script = 'C:/Users/zhen/.codex/skills/yang-douban-movie-collector/scripts/append_movie.py'
+$py = 'python'
+$script = (Join-Path $skillRoot 'scripts/append_movie.py')
 & $py $script --xlsx '<表格绝对路径>' --json '[{"name":"片名","media_type":"电影","link":"https://pan.xxx/s/id","code":"abcd","year":2024,"country":"中国大陆","genre":"剧情","director":"导演","rating":8.1,"douban_id":"1234567","douban_url":"https://movie.douban.com/subject/1234567/","remark":"剧情简介"}]'
 ```
 

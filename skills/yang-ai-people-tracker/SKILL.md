@@ -1,15 +1,8 @@
 ---
 name: yang-ai-people-tracker
-version: 0.2.0
-description: AI 人物追踪表新增人物流程。用户在 D:\yangzhen\workskill\ 目录下的 AI 人物追踪表中添加新人物时，本 skill 固化「改数据 → 跑生成 → 双验证 → 替换文件」的完整流水线与字段写作规范，避免反复踩坑。
-trigger:
-  - 给追踪表加人
-  - AI人物表添加
-  - 追踪表加 XX
-  - 追加人物
-  - 更新 AI 人物追踪表
-  - 帮我在追踪表里加
-  - yang-ai-people-tracker
+description: 维护 AI 人物追踪表并添加人物。用于用户要求给追踪表加人、扩充名单或核对人物数据的场景。
+metadata:
+  version: "0.2.0"
 ---
 
 # yang-ai-people-tracker — AI 人物追踪表 · 添加人物流水线
@@ -23,20 +16,11 @@ trigger:
 - 不自动推断未经核实的信息（存疑一律标「待核实/存疑」）
 - 不改动言论库数据（QUOTE_ROWS 是独立素材库）
 
-## 2. 前置事实（写死，不可改动）
+## 2. 开始前确认项目
 
-| 项目 | 路径 / 值 |
-|------|-----------|
-| 项目目录 | `D:\yangzhen\workskill\` |
-| 生成脚本 | `build_ai_people_xlsx.py` |
-| 独立验证脚本 | `verify_ai_people_xlsx.py [xlsx路径]` |
-| 输出目标 | `AI人物追踪表.xlsx`（单 sheet：人物主表，言论库已于 v0.2 删除） |
-| Python | `/c/Users/zhen/.local/bin/python3.12.exe` |
-| 环境编码 | `export PYTHONIOENCODING=utf-8`（Windows GBK 默认，不 export 会 UnicodeEncodeError） |
-| minimax-xlsx 模板根 | `C:/Users/zhen/.claude/plugins/cache/minimax-skills/minimax-skills/1.0.0/skills/minimax-xlsx/templates/minimal_xlsx` |
-| ⚠️ 言论库已删除 | 不维护 QUOTE_ROWS；如用户要求加言论，改走独立流程，不碰 build_ai_people_xlsx.py |
-| 打包脚本 | 同上目录下的 `scripts/xlsx_pack.py` |
-| 公式校验脚本 | 同上目录下的 `scripts/formula_check.py` |
+此 Skill 记录个人工作流，生成脚本和工作簿不随 Skill 提供。先定位用户指定的项目目录、目标工作簿、构建与验证脚本，以及可用的表格模板工具；可参考仓库 `examples/` 中的示例，但须先核实其适配当前项目。不要猜测或覆盖其他目录中的表格。若缺少必要文件，说明缺口并停止相关步骤。示例路径 `D:\yangzhen\workskill` 仅代表旧环境，不是固定要求。
+
+保留现有工作簿与用户数据；不要修改独立的言论库。生成前确认模板、Python 环境、字段数量和列顺序，使用系统分配的新临时目录，避免复用旧目录。
 
 ## 3. 字段写作规范（MAIN_ROWS 每行 11 列）
 
@@ -81,55 +65,23 @@ export PYTHONIOENCODING=utf-8
 export PYTHONDONTWRITEBYTECODE=1
 ```
 
-### Step 1 — 从干净模板拷贝工作目录
-```bash
-rm -rf /tmp/ai_people_work && mkdir -p /tmp/ai_people_work
-cp -r /c/Users/zhen/.claude/plugins/cache/minimax-skills/minimax-skills/1.0.0/skills/minimax-xlsx/templates/minimal_xlsx/* /tmp/ai_people_work/
-```
-> ⚠️ **必须每次 fresh 拷贝**。直接复用旧目录会导致 styles.xml 被双 patch（cellXfs 13-21 重复写入，验证脚本报 xf borderId=0）。
+### Step 1 — 使用干净的临时工作目录
+使用系统临时目录创建独立的新目录，并从已确认的模板复制所需文件；不得递归删除未知或共享目录。
 
-### Step 2 — 编辑 MAIN_ROWS
-用 Edit 工具打开 `D:\yangzhen\workskill\build_ai_people_xlsx.py`，在 `MAIN_ROWS = [` 列表末尾追加新行（保持 14 个元素）。
+### Step 2 — 编辑数据
+打开实际项目中的构建脚本，先读取现有行与表头确定字段数量、顺序及 `MAIN_ROWS` 定义，再追加人物。保持序号连续并标注待核实信息；不得根据旧示例猜测字段数量。
 
-编辑完成后**快速自检**：
-- 新行元素个数 == 14
-- 序号连续，没有重复
-- 备注里如果有「待核实/存疑」，前面已做标注
+### Step 3 — 生成与打包
+按实际项目支持的命令运行生成脚本及必要的打包工具。不要假定旧版模板或外部工具已安装；命令或前置文件缺失时停止并说明。
 
-### Step 3 — 运行生成
-```bash
-cd D:/yangzhen/workskill
-/c/Users/zhen/.local/bin/python3.12.exe build_ai_people_xlsx.py /tmp/ai_people_work
-```
-正常输出末尾应打印 `DONE`，同时打印各 XML 文件大小与 sharedStrings 数量。
+### Step 4 — 双重验证
+运行项目对应的公式校验与独立结构验证，检查退出码、表头、行数、公式与实际输出。任一失败时停止，不替换正式文件。
 
-### Step 4 — 打包 xlsx
-```bash
-/c/Users/zhen/.local/bin/python3.12.exe /c/Users/zhen/.claude/plugins/cache/minimax-skills/minimax-skills/1.0.0/skills/minimax-xlsx/scripts/xlsx_pack.py /tmp/ai_people_work /tmp/AI人物追踪表_new.xlsx
-```
+### Step 5 — 更新正式工作簿
+先确认目标路径和备份，再将验证通过的工作簿替换到用户指定的位置。若文件被占用，提示用户关闭后再试；不创建容易混淆的备用正式表。
 
-### Step 5 — 公式校验
-```bash
-/c/Users/zhen/.local/bin/python3.12.exe /c/Users/zhen/.claude/plugins/cache/minimax-skills/minimax-skills/1.0.0/skills/minimax-xlsx/scripts/formula_check.py /tmp/AI人物追踪表_new.xlsx --json
-```
-公式校验退出码应为 0。若有错误立即停止，不要继续。
-
-### Step 6 — 结构验证（独立双验）
-```bash
-/c/Users/zhen/.local/bin/python3.12.exe D:/yangzhen/workskill/verify_ai_people_xlsx.py /tmp/AI人物追踪表_new.xlsx
-```
-输出末尾必须是 `RESULT: ALL PASS`，否则排查失败点再退回 Step 1。
-
-### Step 7 — 覆盖目标文件
-```bash
-cp /tmp/AI人物追踪表_new.xlsx D:/yangzhen/workskill/AI人物追踪表.xlsx
-```
-> ⚠️ **如果报 PermissionError / Device or resource busy**，说明 Excel/WPS 还在占用目标文件。请提示用户关闭后再执行本步；**不要**在锁定状态下反复重试。
-
-### Step 8 — 清理
-```bash
-rm -rf /tmp/ai_people_work /tmp/AI人物追踪表_new.xlsx
-```
+### Step 6 — 清理
+只清理由当前任务创建的临时文件；保留正式文件和用户已有资料。
 
 ## 5. 常见坑（经验备忘录）
 

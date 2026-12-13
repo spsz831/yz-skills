@@ -38,11 +38,24 @@ python scripts/sync_skills.py sync --skill yang-fable --apply
 
 原先位于仓库根目录的 Skill 已迁到 `skills/`，旧的 GitHub 目录链接需要改成 `tree/main/skills/<skill-name>`。本机已安装的 Skill 目录名不变。
 
+## 使用示例
+
+安装后，可以直接在支持 Skill 的 Agent 中提出任务，例如：
+
+```text
+使用 yang-fable，用寓言解释什么是机会成本。
+使用 yang-product-research，研究这个产品并提供可核验的来源。
+使用 yang-anti-boring，找出这段文字第一次让人失去兴趣的位置。
+```
+
+每个 Skill 的适用场景、输入、输出和限制见对应的 `SKILL.md`；实际触发方式依客户端而异。
+
 ## 校验
 
 ```powershell
 python -m pip install -r requirements.txt
 python scripts/validate_skills.py
+python scripts/generate_catalog.py --check
 python -m unittest discover -s tests
 ```
 
@@ -51,6 +64,8 @@ python -m unittest discover -s tests
 ## 增加 Skill
 
 在 `skills/yang-<名称>/` 下添加 `SKILL.md` 和所需的资源，`name` 与目录同名；验证通过后，使用同步工具安装。新目录会被自动发现，无须修改技能清单或同步脚本。加入公开仓库前，检查示例、路径和资源中是否包含不应公开的个人数据。
+
+展示页位于 `docs/`。新增或修改 Skill 后运行 `python scripts/generate_catalog.py` 更新网站目录；需要完善新 Skill 的分类和示例时，编辑 `scripts/generate_catalog.py`。可用 `python -m http.server 8000 --directory docs` 在本机预览，然后访问 `http://127.0.0.1:8000/`。
 
 ## 许可
 

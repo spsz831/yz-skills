@@ -47,6 +47,15 @@ def main():
         extra = set(meta) - ALLOWED
         if extra:
             warnings.append(f"{skill.name}: 非标准 frontmatter 字段 {', '.join(sorted(extra))}")
+        agent_file = skill / "agents" / "openai.yaml"
+        if agent_file.exists():
+            try:
+                agent = yaml.safe_load(agent_file.read_text(encoding="utf-8-sig")) or {}
+                prompt = agent.get("interface", {}).get("default_prompt", "")
+                if "$" in prompt and f"${skill.name}" not in prompt:
+                    errors.append(f"{skill.name}: openai.yaml 的默认调用名称不一致")
+            except (yaml.YAMLError, AttributeError) as exc:
+                errors.append(f"{skill.name}: openai.yaml 格式无效：{exc}")
         for link in re.findall(r"(?<!!)\]\(([^)]+)\)", content):
             link = link.split("#", 1)[0].strip().split(" ", 1)[0]
             if not link or re.match(r"^[a-zA-Z][a-zA-Z0-9+.-]*:", link) or link.startswith(("/", "<")):
@@ -54,6 +63,17 @@ def main():
             target = (skill / unquote(link)).resolve()
             if not target.is_relative_to(skill.resolve()) or not target.exists():
                 errors.append(f"{skill.name}: 无效相对链接 {link}")
+        for ref in set(re.findall(r"`((?:references|standards|scripts|config|assets)/[\w.\-/]+\.(?:md|py|ps1|json|ts|txt))`", content)):
+            if not (skill / ref).is_file():
+                errors.append(f"{skill.name}: 引用了不存在的文件 {ref}")
+    readme = ROOT.parent / "README.md"
+    if readme.exists():
+        listed = set(re.findall(r"\]\(skills/(yang-[a-z0-9-]+)/\)", readme.read_text(encoding="utf-8")))
+        actual = {p.name for p in skills}
+        for name in sorted(actual - listed):
+            errors.append(f"README 缺少目录项 {name}")
+        for name in sorted(listed - actual):
+            errors.append(f"README 目录项不存在 {name}")
     for item in warnings:
         print("提示:", item)
     for item in errors:

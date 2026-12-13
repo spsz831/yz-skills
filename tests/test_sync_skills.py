@@ -61,6 +61,34 @@ class SyncTests(unittest.TestCase):
         self.assertFalse(self.claude.exists())
         self.assertEqual((target / "SKILL.md").read_text(), "unknown local")
 
+    def test_retry_after_partial_failure(self):
+        self.assertEqual(self.run_sync("sync", "--apply"), 0)
+        (self.skill / "SKILL.md").write_text("new version", encoding="utf-8")
+        writer = sync.atomic_write
+        calls = 0
+
+        def fail_second(path, data):
+            nonlocal calls
+            calls += 1
+            if calls == 2:
+                raise OSError("simulated write failure")
+            writer(path, data)
+
+        with patch.object(sync, "atomic_write", side_effect=fail_second):
+            with self.assertRaises(OSError):
+                self.run_sync("sync", "--apply")
+        self.assertEqual(self.run_sync("sync", "--apply"), 0)
+        self.assertEqual((self.agents / "yang-demo" / "SKILL.md").read_text(), "new version")
+        self.assertEqual((self.claude / "yang-demo" / "SKILL.md").read_text(), "new version")
+
+    def test_removed_upstream_files_are_retained(self):
+        removed = self.skill / "old.txt"
+        removed.write_text("old", encoding="utf-8")
+        self.assertEqual(self.run_sync("sync", "--apply"), 0)
+        removed.unlink()
+        self.assertEqual(self.run_sync("sync", "--apply"), 0)
+        self.assertEqual((self.agents / "yang-demo" / "old.txt").read_text(), "old")
+
 
 if __name__ == "__main__":
     unittest.main()

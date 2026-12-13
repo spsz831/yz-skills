@@ -84,6 +84,7 @@ def main():
     operations = []
     conflicts = []
     states = {}
+    totals = {"一致": 0, "新增": 0, "更新": 0, "冲突": 0, "本机额外": 0, "仓库已移除": 0}
     for client, target in targets.items():
         if target.is_symlink():
             raise ValueError(f"安装根目录不能是符号链接：{target}")
@@ -113,13 +114,17 @@ def main():
                     conflicts.append(f"{client}/{name}/{rel}")
                 if kind != "一致":
                     print(f"{kind}: {client}/{name}/{rel}")
+                totals[kind] += 1
                 operations.append((client, name, rel, kind, expected, src / rel, dest / rel))
             extra = sorted(local_files.keys() - source_files.keys())
             if extra:
                 print(f"保留本机额外文件: {client}/{name} ({len(extra)} 个)")
                 for rel in extra:
-                    print(f"  {rel}")
+                    reason = "仓库已移除" if rel in baseline else "本机额外"
+                    totals[reason] += 1
+                    print(f"  {reason}: {rel}")
             print(f"检查: {client}/{name} ({len(source_files)} 个仓库文件)")
+    print("汇总: " + "，".join(f"{key} {value}" for key, value in totals.items()))
     if conflicts:
         print(f"发现 {len(conflicts)} 个冲突；本次未写入。请先比较并合并本机内容。")
         return 1

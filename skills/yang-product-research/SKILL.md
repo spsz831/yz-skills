@@ -2,11 +2,7 @@
 name: yang-product-research
 description: 产品调研与文档写作方法论。支持产品调研报告、评测文章、开源项目文档、Skill/MCP 文档、竞品对比分析、行业分析报告、产品简报等 7 类输出。
 metadata:
-  source_fields:
-    version: 1.6.2
-    tags: [research, documentation, product, methodology]
-    compatibility: Requires web search plus file read/write. Browser automation optional.
-  version: "1.3"
+  version: "1.6.2"
   owner: "user"
   category: "research"
   maturity: "production-ready"
@@ -43,14 +39,8 @@ metadata:
 - `references/registry-template.md` — **完整报告/竞品对比/行业分析**时（生成 `workspace/registry.md` 来源清单）
 - `references/tension-discovery.md` — **竞品对比/行业分析/产品调研**时（挑战主流叙事，找非显而易见洞察）
 - `references/research-report.md` 等 7 个模板 — 确定输出类型后
-- `references/routing-decision.md` — **skill 启动时**（决定走哪个模板的决策树）
-- `references/triggers-en.md` — **英文用户**（英文触发词 + 模糊场景判定）
 - `standards/run-summary-template.md` — **每次完成调研后**（生成 `workspace/run-summary.json` 复盘）
 - `standards/material-naming.md` + `standards/update-workflow.md` — 素材归档/报告更新时
-- `standards/state-recovery.md` — **中途中断 / WebFetch 失败 / 用户离开**时（写 `workspace/{product}/state.md` 用于 resume）
-- `standards/playwright-guide.md` — **4 类必测场景**（定价/登录/核心功能/404）时用 Playwright MCP
-- `standards/verify-citations-guide.md` — **报告生成后 / 发布前**（跑 `scripts/verify_citations.py` 检查 [N] 编号和 URL 可达性）
-- `standards/depth-config.md` — **用户指定档位时**（--depth 1/2/3 控制行数和章节数）
 
 ### 上下文重置后
 仅重新加载：
@@ -111,11 +101,11 @@ references/product-brief.md        # 产品简报
 
 **核心原则：AI 自动找 + 默认全选 + 不主动询问**
 
-不要等用户提供 URL，主动用 WebSearch 搜索候选来源，整理后**直接抓取**（v1.4.0 自动化）。**默认至少 20 条来源**（4 基础类 + 4 扩展类，每类 2-5 个候选）。
+不要等用户提供 URL，主动用 WebSearch 搜索候选来源，整理后**直接抓取**（v1.4.0 自动化）。来源数量按问题复杂度和证据质量调整；复杂调研可参考 20–30 条，不作为硬性门槛。
 
 #### 2.1 自动搜索候选来源
 
-使用 WebSearch 搜索 **8 类来源**（4 基础 + 4 扩展），每类 2-5 个候选：
+按需搜索以下来源类型，不要求覆盖所有类别：
 
 | 类别 | 类型 | 搜索关键词示例 | 目标 |
 |------|------|--------------|------|
@@ -130,9 +120,9 @@ references/product-brief.md        # 产品简报
 
 **来源数量**：根据问题复杂度和证据质量调整；20–30 条可作为复杂调研的参考，不是硬性门槛。
 
-**官方源占比**：≥ 50%（规则 4 第 3 条）
+优先采用适合论断的原始来源；商业和体验结论尽量引入独立来源。
 
-**独立第三方**：≥ 3 条
+独立第三方数量按研究问题和可用证据决定。
 
 #### 2.2 整理候选来源列表
 
@@ -173,26 +163,11 @@ references/product-brief.md        # 产品简报
 
 #### 2.3 自动化选源（默认全选 + 用户可显式指定）
 
-**默认行为**：自动搜索 4 类来源后，**直接全选抓取**——不再中途询问"全选吗 / 跳哪些 / 只选官方的"。Skill 跑完的标志之一是"用户调用后一气呵成到出报告"。
-
-**用户可在调用时显式指定**（覆盖默认）：
-- "跳过竞品对比" / "只要官方源" / "补 URL：xxx"
-- "A 档" / "C 档"（覆盖默认 B 档）
-- 任何明确指令都优先于默认
-
-**不指定时按规则 4 选源**：
-- 官方源 ≥ 50%
-- 独立第三方 ≥ 3 条
-- 总数 **20-30 条**（默认 ≥ 20）
-- 8 类至少覆盖 5 类（基础 4 类全覆盖，扩展 4 类至少 1 类）
+**默认行为**：自主筛选可靠且相关的来源并继续研究；用户指定的范围优先。重要结论尽可能交叉验证，无法核实的内容标注为待验证。
 
 #### 2.4 执行抓取
 
-按用户显式指令或默认（§2.3）抓取，使用 `baoyu-url-to-markdown` 批量抓取：
-
-```bash
-npx @baoyu/url-to-markdown <url> --output ./workspace/
-```
+按用户要求和可用工具读取来源。需要存档时使用当前环境中可用的工具，避免假定某个外部命令已安装。
 
 **命名规范**（见 `standards/material-naming.md`）：
 - 官网首页：`{product}-homepage.md`
@@ -202,7 +177,7 @@ npx @baoyu/url-to-markdown <url> --output ./workspace/
 
 #### 2.5 浏览器实测（可选）
 
-使用 Playwright MCP 打开官网，获取真实 UI：
+使用可用的浏览器工具打开官网，获取真实 UI：
 - 截图关键页面
 - Snapshot 提取页面结构
 - 记录实际功能入口
@@ -300,13 +275,13 @@ npx @baoyu/url-to-markdown <url> --output ./workspace/
 
 ##### 2.6.5 综合写入报告
 
-从笔记综合写入报告。**所有外部来源用 `> 来源：xxx` 引用块标注**，不再使用 `[N]` 内联编号（v1.6.1+ 规则）。输出前过一遍 `standards/quality-gates.md` 快速自检。
+从笔记综合写入报告。**为关键事实提供可直接访问的来源链接**，引用格式遵循用户和宿主环境要求。输出前过一遍 `standards/quality-gates.md` 快速自检。
 
 ### 3. 生成报告
 
 > **参考**：`references/report-assembly.md`（报告组装指南）
 
-**中断恢复**（见 `standards/state-recovery.md`）：
+**中断恢复**：
 - 抓取失败 / 用户离开 / 写到 50%+ 暂停 → 必须写 `workspace/{product}/state.md` 记录进度
 - 用户说"继续 X" / "回到 X" → 读 state.md，跳到断点
 
@@ -392,71 +367,16 @@ npx @baoyu/url-to-markdown <url> --output ./workspace/
 |---|------|------|
 | 1 | **列结构**：`#` / `来源` / `类型` 三列打底，可选加 `链接` | 加 Aut/Rec/Rel/Dep 均分；或只写"参考 GitHub README"这种无结构描述 |
 | 2 | **必须带链接**：每个非页码引用都附 `<url>`，使用 `<https://...>` 自动链接形式 | 留 5 条只有标题没 URL，读者要重新搜 |
-| 3 | **链接类型分布**：官方源 ≥ 50%（≥ 10 条/20 条），独立第三方 ≥ 3 条 | 全是商业博客或全是中文教程 |
+| 3 | **链接类型分布**：优先选取与论断直接相关的官方和独立来源；数量按需求调整 | 全是商业博客或全是中文教程 |
 | 4 | **截断说明**：末尾必须注明"数据截止日期 + 下次更新触发条件" | 读者无法判断时效 |
 
 **目的**：附录型章节是"低密度 + 高链接 + 短说明"模式——读者扫一眼能验证、能跳转、能判断新旧，不做内容深度解读。
 
 ---
 
-#### 规则 5：来源标注方式（v1.6.1+ 强制规则）
+#### 规则 5：引用与可追溯性
 
-**正文不再使用 `[N]` 内联数字引用**——影响阅读流畅度。所有外部来源改用引用块格式，紧跟事实段落或表格之后。
-
-**统一格式**：
-
-```markdown
-> 来源：{来源名 1} | {来源名 2} | ...（多个用 `|` 分隔）
-```
-
-**示例 1：单源标注**
-
-```markdown
-drawio 2026-01 发布的 v26.0.7 是当前稳定版。
-
-> 来源：drawio GitHub Releases（2026-01）
-```
-
-**示例 2：多源交叉**
-
-```markdown
-CVE-2024-31457 影响 pre-21.6.0 所有版本，2024 年修复。
-
-> 来源：NVD CVE-2024-31457 | GitHub Security Advisory GHSA-3qgw-fc79-4vxm
-```
-
-**示例 3：表格后批量标注**
-
-```markdown
-| 维度 | drawio | Lucidchart |
-|------|--------|------------|
-| 定价 | 免费 | $7.95/月起 |
-| 协作 | 弱 | 强 |
-
-> 来源：G2 对比页 | CMSWire 终极对比 | GetApp 对比
-```
-
-**示例 4：冲突标注**
-
-```markdown
-商业版定价 $1,950/年/25 用户（多源交叉估计值，drawio 官方"联系销售"未公开）。
-
-> 来源：drawio 商业 app 站 | G2 对比 | CMSWire 终极对比
-> ⚠️ 冲突提示：drawio 官方未公开正式报价，$1,950 是基于评测文章交叉估计
-```
-
-**规则要点**：
-- 引用块紧跟**事实段或表格之后**，不放在段落中间
-- 多个来源用 ` | ` 分隔，不写编号
-- 末尾"数据来源 / 参考来源"区只放**完整链接清单**，**不重复正文已标注的来源名**
-- 适用范围：所有 5 类输出（调研报告 / 公众号文章 / 竞品对比 / 行业分析 / 产品简报）
-- 例外：开箱即用项目文档（opensource-docs）允许内联 `[N]`，因为读者预期技术文档格式
-
-**为什么不沿用 `[N]`**：
-- 调研报告正文中出现 5-10 个 `[1][2][3]` 是常态，严重打断阅读
-- 公众号读者不熟悉学术引用规范
-- `> 来源：xxx` 格式更接近中文报告习惯，引用块视觉上也更清晰
-- 末尾参考来源仍提供完整链接和类型标注，可追溯性不损失
+对重要事实提供直接支持的可访问来源，标注必要的时间与不确定性。具体引用格式遵循用户与宿主环境要求；研究笔记可使用编号，但需保持与来源清单对应。不用未经验证的链接或捏造来源。
 
 ---
 
@@ -532,32 +452,16 @@ workspace/
 | 工具 | 用途 |
 |------|------|
 | `baoyu-url-to-markdown` | 网页转 markdown |
-| Playwright MCP | 浏览器实测（4 类必测场景见 `standards/playwright-guide.md`）|
 | `WebSearch` | 深度调研 |
 | `WebFetch` | 简单网页抓取 |
 | `gh` CLI | GitHub 仓库信息 |
-| `scripts/conflict_detector.py` | 数字冲突自动检测 |
-| `scripts/quality_gate.py` | 5 道门禁自动评分（≥ 80 通过）|
-| `scripts/verify_citations.py` | 引用编号 + URL 可达性验证 |
 
 ## 参考
 
-- `references/` - 7 类输出模板 + 路由决策 + 英文触发词
-- `standards/` - 素材规范、质量检查、更新流程、状态恢复、浏览器实测、引用验证、深度档位
-- `scripts/` - 3 个自动化工具（冲突检测 / 质量门禁 / 引用验证）
-- `evals/` - 3 个 fixture + rubric + baseline 跑分
+- `references/` - 7 类输出模板与调研方法
+- `standards/` - 素材规范、质量检查、更新流程
 - `methodology.md` - 完整方法论说明
 
-## 修订记录
+## 能力边界
 
-| 版本 | 日期 | 变更 |
-|---|---|---|
-| 1.3.0 | 2026-07-29 | 新增 §3.5 写作风格基线 3 条规则：changelog 末尾化、人称分流、密度档位自检 |
-| 1.3.1 | 2026-07-29 | 补丁：§3.5 规则 1 加"过程段禁入正文"；规则 3 加"子小节红线"；新增规则 4"附录型章节 4 件套"；§5.1 同步 2 条自检项 |
-| 1.4.0 | 2026-07-29 | 自动化原则：去掉 §2.3 用户确认环节（默认全选）+ 去掉 §3.5 规则 3 的"80% 询问时机"（默认 B 档）；新增"自动化原则"小节说明显式指定规则 |
-| 1.4.1 | 2026-07-29 | 来源扩量：4 类 → 8 类（+技术架构/用户社区/媒体深度/学术标准），默认 ≥ 20 条；按需加载补 3 个孤儿（tension-discovery / registry / run-summary）；research-report 模板加档位 meta header |
-| 1.5.0 | 2026-07-29 | 模板对齐：触发场景表加 4 列（场景/触发词/输出/模板），明确 7 个模板各自适用场景；quality-gates 末尾"快速自检清单"去重（指向 quality-checklist.md） |
-| 1.5.1 | 2026-07-29 | 6 个模板（product-article / competitive-analysis / opensource-docs / skill-mcp-docs / industry-analysis / product-brief）都加档位 meta header；material-naming 统一两种风格（无编号 / 带数字编号）都接受；SKILL.md 明确 methodology.md 是入门概览不入运行时上下文 |
-| 1.6.0 | 2026-07-29 | 9 项优化：eval 套件（fixtures/rubic/baseline）+ 3 个自动化脚本（conflict_detector / quality_gate / verify_citations）+ 4 篇新标准（state-recovery / playwright-guide / verify-citations-guide / depth-config）+ 2 个新引用（routing-decision / triggers-en）；baseline 跑分 74.7/100 |
-| 1.6.1 | 2026-07-30 | **来源标注方式变更**：正文弃用 `[N]` 内联数字引用，改用 `> 来源：xxx` 引用块紧跟事实段/表格（§3.5 规则 5）。适用范围：全部 5 类输出（调研报告/公众号/竞品对比/行业分析/产品简报）；例外：opensource-docs 允许保留内联引用。drawio 报告（v1.6.0 输出）不追溯重写 |
-| 1.6.2 | 2026-07-30 | **章节数去硬编码**：触发场景表和 §2 自动化原则中"11 章/8 节/7 章/6 章/5 节"统一改为"默认 N 章（按需增删）"。原因：信息密度大的产品需 13-15 章、简单工具 5-7 章即可，硬编码 11 局限了适用面。 |
+本 Skill 提供方法与模板，不附带自动引用检查、冲突检测或评分脚本。引用、链接和事实应由当前可用的工具与人工检查核验；未实际浏览或执行的工作必须明确标注。

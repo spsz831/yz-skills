@@ -334,13 +334,16 @@ def main():
     c_name = col("电影名称", "片名")
     c_link = col("网盘链接", "链接")
     c_link2 = col("网盘链接2")
-    if any(m.get("link2") not in (None, "") for m in movies):
-        if not c_link2:
-            if args.no_schema:
-                raise ValueError("表格缺少网盘链接2列；请允许更新表头或先添加该列")
-            c_link2 = ws.max_column + 1
-            cell = ws.cell(row=1, column=c_link2, value="网盘链接2")
-            cell._style = copy.copy(ws.cell(row=1, column=c_link2 - 1)._style)
+
+    def ensure_second_link(item):
+        nonlocal c_link2
+        if item.get("link2") in (None, "") or c_link2:
+            return
+        if args.no_schema:
+            raise ValueError("表格缺少网盘链接2列；请允许更新表头或先添加该列")
+        c_link2 = ws.max_column + 1
+        cell = ws.cell(row=1, column=c_link2, value="网盘链接2")
+        cell._style = copy.copy(ws.cell(row=1, column=c_link2 - 1)._style)
     c_code = col("提取码")
     c_country = col("国家地区", "国家")
     c_year = col("年份")
@@ -396,20 +399,20 @@ def main():
                     "media_type": ws.cell(row=r, column=c_media).value if c_media else None,
                 }
             if c_douban_id and ws.cell(row=r, column=c_douban_id).value:
-                existing_ids[str(ws.cell(row=r, column=c_douban_id).value).strip()] = r
+                existing_ids.setdefault(str(ws.cell(row=r, column=c_douban_id).value).strip(), []).append(r)
 
     written, skipped = [], []
     for m in movies:
-        name = str(m.get("name", "")).strip()
+        name = str(m.get("name") or "").strip()
         if not name:
             skipped.append({"movie": m, "reason": "缺少电影名"})
             continue
         key = norm(name)
-        douban_id = str(m.get("douban_id", "")).strip()
+        douban_id = str(m.get("douban_id") or "").strip()
         media_type = as_media_type(m.get("media_type"))
         year = as_int(m.get("year"), "year")
         if douban_id:
-            candidate_rows = [existing_ids[douban_id]] if douban_id in existing_ids else []
+            candidate_rows = existing_ids.get(douban_id, [])
         else:
             candidate_rows = existing.get(key, [])
             if len(candidate_rows) > 1 and (year is not None or media_type):
@@ -419,10 +422,11 @@ def main():
                     and (not media_type or existing_meta[r]["media_type"] == media_type)
                 ]
         if len(candidate_rows) > 1:
-            skipped.append({"movie": name, "reason": "同名条目不唯一，请提供 douban_id 或确认年份/媒体类型"})
+            skipped.append({"movie": name, "reason": "匹配到多条记录，请先检查重复豆瓣 ID 或确认影片版本"})
             continue
         matched_row = candidate_rows[0] if candidate_rows else None
         if matched_row and args.update:
+            ensure_second_link(m)
             def update(cno, val):
                 if cno and val not in (None, ""):
                     ws.cell(row=matched_row, column=cno).value = val
@@ -463,6 +467,7 @@ def main():
             skipped.append({"movie": name, "reason": f"已存在于第 {matched_row} 行（查重命中，可用 --update 更新）"})
             continue
 
+        ensure_second_link(m)
         row = last_row + 1
         src_row = last_row  # 样式来源行
         # 整行复制上一数据行样式（字体/填充/边框/对齐/数字格式）
@@ -516,8 +521,14 @@ def main():
         existing.setdefault(key, []).append(row)
         existing_meta[row] = {"year": year, "media_type": normalized_media_type}
         if douban_id:
-            existing_ids[douban_id] = row
+            existing_ids.setdefault(douban_id, []).append(row)
         last_row, last_serial = row, last_serial + 1
+
+    if not written:
+        wb.close()
+        print(json.dumps({"ok": True, "status": "no_changes", "saved_to": None,
+                          "written": written, "skipped": skipped}, ensure_ascii=False, indent=2))
+        return 0
 
     if last_row >= 1:
         ws.auto_filter.ref = f"A1:{get_column_letter(ws.max_column)}{last_row}"

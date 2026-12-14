@@ -35,6 +35,28 @@ def installed_skill_dirs():
                                    for root in (".agents", ".claude", ".codex"))]
 
 
+def shared_config_path():
+    override = os.environ.get("YANG_MOVIE_CONFIG")
+    return Path(override).expanduser() if override else Path.home() / ".config" / "yang-skills" / "yang-douban-movie-collector.json"
+
+
+def configured_xlsx():
+    config = shared_config_path()
+    if not config.exists():
+        if os.environ.get("YANG_MOVIE_CONFIG"):
+            raise ValueError("YANG_MOVIE_CONFIG 指定的配置文件不存在。")
+        return None
+    settings = json.loads(config.read_text(encoding="utf-8-sig"))
+    if not isinstance(settings, dict) or not isinstance(settings.get("xlsx"), str) or not settings["xlsx"].strip():
+        raise ValueError("收藏表配置无效：xlsx 必须是非空的绝对路径。")
+    path = Path(settings["xlsx"]).expanduser()
+    if not path.is_absolute():
+        raise ValueError("收藏表配置无效：xlsx 必须是绝对路径。")
+    if not path.is_file():
+        raise ValueError(f"配置的正式收藏表不存在：{path}；已停止，不会切换到其他副本。")
+    return path
+
+
 def remote_identity(value):
     """比较仓库地址时不输出或保留 URL 中的凭证。"""
     value = value.strip()
@@ -88,6 +110,9 @@ def find_existing_repo():
 def resolve_xlsx(path, repo):
     if path:
         return Path(path)
+    selected = configured_xlsx()
+    if selected:
+        return selected
     installed = {p.resolve() for d in installed_skill_dirs() if (p := d / "examples" / TABLE_NAME).is_file()}
     if len({file_hash(p) for p in installed}) > 1:
         raise SystemExit("不同客户端的收藏表内容不一致；已停止。请比较后通过 --xlsx 指定正式表。")
@@ -121,6 +146,7 @@ def main():
     parser.add_argument("--repo", type=Path, default=None, help="movie-collection 仓库；省略时自动定位")
     parser.add_argument("--remote", default=DEFAULT_REMOTE)
     parser.add_argument("--allow-replace", action="store_true", help="核对过现有仓库表后，允许用指定的本机表替换它")
+    parser.add_argument("--show-path", action="store_true", help="只显示选中的正式收藏表路径，不访问 Git 或写入数据")
     parser.add_argument("--message", default="同步影视收藏表")
     args = parser.parse_args()
 
@@ -128,6 +154,9 @@ def main():
     xlsx = resolve_xlsx(args.xlsx, repo)
     if not xlsx.is_file():
         raise SystemExit(f"找不到正式收藏表：{xlsx}。请先运行 setup_movie_collection.py，或使用 --xlsx 指定路径。")
+    if args.show_path:
+        print(xlsx.resolve())
+        return
     if not (repo / ".git").exists():
         raise SystemExit(f"本地 GitHub 仓库不存在：{repo}。请先运行 setup_movie_collection.py，或使用 --repo 指定路径。")
     if run(repo, "status", "--porcelain"):

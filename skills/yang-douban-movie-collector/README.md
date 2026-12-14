@@ -49,7 +49,9 @@ python setup_movie_collection.py `
 链接：https://pan.quark.cn/s/xxxxx
 ```
 
-继续收藏时始终使用同一份正式 Excel 表格，不新建副本。
+继续收藏时始终使用同一份正式 Excel 表格，不新建副本。可在 `~/.config/yang-skills/yang-douban-movie-collector.json` 以 `xlsx` 字段配置正式表的绝对路径；同一用户的通用 Agent 和 Claude Code 会读取这份共享配置。未配置时，多个客户端的表不一致会停止并要求指定；已配置的表不存在时不会切换到备份。
+
+使用 `python sync_movie_collection.py --show-path` 只查看当前正式表路径，不会访问 Git 或修改表格。`--xlsx` 可对单次操作指定其他表。
 
 ## 数据检查
 
@@ -67,7 +69,7 @@ python audit_movie_collection.py `
 python sync_movie_collection.py
 ```
 
-脚本会自动定位收藏表和私有仓库，并检查仓库是否干净、是否在 main 分支，以及 origin 的拉取和推送目标是否符合预期。多个客户端的表不一致，或远端表刚更新且与本机表不一致时会停止；先比较后明确指定正式表。仓库与本机的表不同且不存在匹配的同步基线时也会停止，只有检查过两份表、确认用本机表替换仓库表后才加 `--allow-replace`。同步基线保存在私人仓库的 Git 元数据中，不进入提交。也可以手动指定路径：
+脚本会使用共享配置或指定的正式收藏表定位私有仓库，并检查仓库是否干净、是否在 main 分支，以及 origin 的拉取和推送目标是否符合预期。没有共享配置且客户端的表不一致，或远端表刚更新且与本机表不一致时会停止；先比较后明确指定正式表。仓库与本机的表不同且不存在匹配的同步基线时也会停止，只有检查过两份表、确认用本机表替换仓库表后才加 `--allow-replace`。同步基线保存在私人仓库的 Git 元数据中，不进入提交。也可以手动指定路径：
 
 ```powershell
 python sync_movie_collection.py `

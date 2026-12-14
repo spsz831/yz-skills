@@ -1,6 +1,7 @@
 import contextlib
 import importlib.util
 import io
+import json
 from pathlib import Path
 import subprocess
 import sys
@@ -46,7 +47,7 @@ class MovieSyncTests(unittest.TestCase):
     def execute(self, *extra):
         args = ["sync", "--repo", str(self.repo), "--remote", str(self.remote), *extra]
         output = io.StringIO()
-        with patch.object(sync, "default_skill_dir", return_value=self.skill), patch.object(sync, "installed_skill_dirs", return_value=[self.skill]), patch.object(sys, "argv", args), contextlib.redirect_stdout(output):
+        with patch.object(sync, "configured_xlsx", return_value=None), patch.object(sync, "default_skill_dir", return_value=self.skill), patch.object(sync, "installed_skill_dirs", return_value=[self.skill]), patch.object(sys, "argv", args), contextlib.redirect_stdout(output):
             sync.main()
         return output.getvalue()
 
@@ -105,7 +106,7 @@ class MovieSyncTests(unittest.TestCase):
         (other_skill / "examples").mkdir(parents=True)
         other = other_skill / "examples" / sync.TABLE_NAME
         other.write_bytes(b"different copy")
-        with patch.object(sync, "installed_skill_dirs", return_value=[self.skill, other_skill]):
+        with patch.object(sync, "configured_xlsx", return_value=None), patch.object(sync, "installed_skill_dirs", return_value=[self.skill, other_skill]):
             with self.assertRaisesRegex(SystemExit, "内容不一致"):
                 sync.resolve_xlsx(None, self.repo)
             self.assertEqual(sync.resolve_xlsx(other, self.repo), other)
@@ -113,6 +114,33 @@ class MovieSyncTests(unittest.TestCase):
     def test_repository_file_can_be_used_directly(self):
         output = self.execute("--xlsx", str(self.repo / sync.TABLE_NAME))
         self.assertIn("未检测到变化", output)
+
+    def test_shared_config_selects_formal_table_despite_different_backup(self):
+        other_skill = self.root / "other-skill"
+        (other_skill / "examples").mkdir(parents=True)
+        backup = other_skill / "examples" / sync.TABLE_NAME
+        backup.write_bytes(b"old backup")
+        config = self.root / "shared.json"
+        config.write_text(json.dumps({"xlsx": str(self.table)}), encoding="utf-8")
+        with patch.object(sync, "shared_config_path", return_value=config), patch.object(sync, "installed_skill_dirs", return_value=[self.skill, other_skill]):
+            self.assertEqual(sync.resolve_xlsx(None, self.repo), self.table)
+            self.assertEqual(sync.resolve_xlsx(backup, self.repo), backup)
+        self.assertEqual(backup.read_bytes(), b"old backup")
+
+    def test_missing_configured_table_does_not_fall_back_to_backup(self):
+        config = self.root / "shared.json"
+        config.write_text(json.dumps({"xlsx": str(self.root / "missing.xlsx")}), encoding="utf-8")
+        with patch.object(sync, "shared_config_path", return_value=config):
+            with self.assertRaisesRegex(ValueError, "正式收藏表不存在"):
+                sync.resolve_xlsx(None, self.repo)
+
+    def test_show_path_is_read_only_without_git(self):
+        output = io.StringIO()
+        config = self.root / "shared.json"
+        config.write_text(json.dumps({"xlsx": str(self.table)}), encoding="utf-8")
+        with patch.object(sync, "shared_config_path", return_value=config), patch.object(sync, "run", side_effect=AssertionError("Git should not run")), patch.object(sys, "argv", ["sync", "--show-path"]), contextlib.redirect_stdout(output):
+            sync.main()
+        self.assertEqual(output.getvalue().strip(), str(self.table.resolve()))
 
     def test_remote_identity_accepts_github_https_and_ssh_but_not_other_schemes(self):
         expected = sync.remote_identity("https://github.com/example/collection.git")

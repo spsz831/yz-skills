@@ -258,7 +258,7 @@ def main():
         movies = [movies]
     if not movies:
         print(json.dumps({"ok": False, "error": "empty input"}, ensure_ascii=False))
-        return
+        return 1
 
     xlsx_path = Path(args.xlsx)
     wb = load_workbook(xlsx_path)
@@ -283,7 +283,7 @@ def main():
     if args.sheet:
         if args.sheet not in wb.sheetnames:
             print(json.dumps({"ok": False, "error": f"找不到工作表: {args.sheet}"}, ensure_ascii=False))
-            return
+            return 1
         ws = wb[args.sheet]
     else:
         implicit_update = args.update and all(not m.get("media_type") and not m.get("episodes") for m in movies)
@@ -294,7 +294,7 @@ def main():
             ]
             if len(matched_sheets) > 1:
                 print(json.dumps({"ok": False, "error": "未指定媒体类型，但条目同时命中电影和电视剧工作表，请使用 --sheet"}, ensure_ascii=False))
-                return
+                return 1
             if len(matched_sheets) == 1:
                 ws = wb[matched_sheets[0]]
             else:
@@ -303,11 +303,11 @@ def main():
             target_sheets = {sheet_for_media_type(default_media_type(m)) for m in movies}
             if len(target_sheets) > 1:
                 print(json.dumps({"ok": False, "error": "一批数据包含电影和电视剧，请分成两批写入"}, ensure_ascii=False))
-                return
+                return 1
             target_sheet = target_sheets.pop()
             if target_sheet not in wb.sheetnames:
                 print(json.dumps({"ok": False, "error": f"找不到工作表: {target_sheet}"}, ensure_ascii=False))
-                return
+                return 1
             ws = wb[target_sheet]
 
     # 表头 → 列号映射（第 1 行）；匹配时归一化：去空格和 "/"，兼容「国家/地区」「国家地区」等写法
@@ -358,7 +358,7 @@ def main():
     c_rating_date = col("评分核验日期")
     if c_name is None or c_link is None:
         print(json.dumps({"ok": False, "error": f"找不到关键列，现有表头: {list(header)}"}, ensure_ascii=False))
-        return
+        return 1
 
     ensure_status_controls(ws, c_stat)
 
@@ -531,20 +531,23 @@ def main():
         os.close(fd)
         temp_path = Path(temp_name)
         wb.save(temp_path)
-        # Windows may keep the source workbook locked until the workbook object is closed.
+        # Validate the staged file before replacing the original workbook.
         wb.close()
+        check_wb = load_workbook(temp_path, read_only=True, data_only=False)
+        try:
+            check_ws = check_wb[ws.title]
+            for item in written:
+                if check_ws.cell(row=item["row"], column=c_name).value != item["name"]:
+                    raise ValueError(f"保存前复核失败：第 {item['row']} 行名称与预期不符")
+        finally:
+            check_wb.close()
         os.replace(temp_path, xlsx_path)
-        check_wb = load_workbook(xlsx_path, read_only=True, data_only=False)
-        check_ws = check_wb[ws.title]
-        for item in written:
-            if check_ws.cell(row=item["row"], column=c_name).value in (None, ""):
-                raise ValueError(f"保存后复核失败：第 {item['row']} 行名称为空")
-        check_wb.close()
     except PermissionError:
         status = "LOCKED"
     except Exception as e:
         status = f"error:{type(e).__name__}"
     finally:
+        wb.close()
         if temp_path and temp_path.exists():
             temp_path.unlink()
 
@@ -552,7 +555,8 @@ def main():
         "ok": status == "ok", "status": status, "saved_to": saved if status == "ok" else None,
         "written": written, "skipped": skipped,
     }, ensure_ascii=False, indent=2))
+    return 0 if status == "ok" else 1
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
